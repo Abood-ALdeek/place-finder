@@ -1,0 +1,65 @@
+# Builds the iPhone version in the cloud (Codemagic runs it on a Mac), so no
+# Mac is needed locally. Push this project to GitHub, connect the repository
+# at codemagic.io, then start a workflow.
+#
+#  * ios-check    – compiles the iOS app without signing. Free; shows that
+#                   the iPhone version builds. Cannot be installed on a phone.
+#  * ios-testflight – signed build uploaded to TestFlight. Needs an Apple
+#                   Developer account (99 USD/year) connected in Codemagic
+#                   (Teams › Integrations › Developer Portal) under the name
+#                   below, and the app created in App Store Connect.
+#
+# keys.json is not in git (it holds API keys). Add it in Codemagic as a
+# secure environment variable group "keys" with KEYS_JSON = file contents.
+
+workflows:
+  ios-check:
+    name: iOS build check (no signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      groups:
+        - keys
+    scripts:
+      - name: Write API keys
+        script: echo "$KEYS_JSON" > keys.json
+      - name: Get packages
+        script: flutter pub get
+      - name: Tests
+        script: flutter test test/
+      - name: Build iOS (unsigned)
+        script: flutter build ios --release --no-codesign
+    artifacts:
+      - build/ios/iphoneos/*.app
+
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: Place Finder ASC key
+    environment:
+      flutter: stable
+      xcode: latest
+      groups:
+        - keys
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.placefinder.placeFinder
+    scripts:
+      - name: Write API keys
+        script: echo "$KEYS_JSON" > keys.json
+      - name: Get packages
+        script: flutter pub get
+      - name: Signing setup
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

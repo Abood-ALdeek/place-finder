@@ -1,0 +1,4 @@
+{
+  "GEOAPIFY_API_KEY": "paste-your-geoapify-api-key-here",
+  "TOMTOM_API_KEY": "optional: paste-your-tomtom-api-key-here"
+}
