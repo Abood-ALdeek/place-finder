@@ -93,6 +93,30 @@ class PopularCard extends StatelessWidget {
   }
 }
 
+/// Fades and slides a list item in, a little later for each [index], so a
+/// list of results arrives one card after another.
+class AppearIn extends StatelessWidget {
+  const AppearIn({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final delay = (index.clamp(0, 8) * 0.07);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 380 + (delay * 1000).round()),
+      curve: Interval(delay / (0.38 + delay), 1, curve: Curves.easeOutCubic),
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(offset: Offset(0, 24 * (1 - t)), child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
 /// Green "Open" / red "Closed" pill.
 class OpenBadge extends StatelessWidget {
   const OpenBadge({super.key, required this.open});

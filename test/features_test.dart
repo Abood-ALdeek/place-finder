@@ -57,6 +57,14 @@ void main() {
     expect(settings.recentSearches, isEmpty);
   });
 
+  test('welcome screens show only once', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final settings = AppSettings(prefs, initialLanguage: 'ar');
+    expect(settings.seenOnboarding, isFalse);
+    settings.markOnboardingSeen();
+    expect(AppSettings(prefs, initialLanguage: 'ar').seenOnboarding, isTrue);
+  });
+
   test('off-route distance is measured to the line, not just its corners', () {
     final route = [LatLng(32.0, 36.0), LatLng(32.0, 36.01)]; // ~945 m east-west line
     expect(distanceToRoute(LatLng(32.0, 36.005), route), lessThan(1)); // on the line

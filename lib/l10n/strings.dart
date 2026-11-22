@@ -19,6 +19,15 @@ class S {
   String get noLocation => _t('Location off · tap to retry', 'الموقع متوقف · اضغط للمحاولة');
   String get searchHint => _t('Search restaurants, pharmacies, anything…', 'ابحث عن مطعم، صيدلية، أي شيء…');
   String get popular => _t('Popular', 'الأكثر طلباً');
+  String get nearestNow => _t('Nearest to you now', 'الأقرب إليك الآن');
+  String nearestOf(String id) => switch (id) {
+        'pharmacy' => _t('Nearest pharmacy', 'أقرب صيدلية'),
+        'hospital' => _t('Nearest hospital', 'أقرب مستشفى'),
+        'fuel' => _t('Nearest gas station', 'أقرب محطة وقود'),
+        'atm' => _t('Nearest ATM', 'أقرب صراف'),
+        _ => id,
+      };
+  String noneNearby(String what) => _t('No $what found within 10 km', 'لا يوجد $what ضمن 10 كم');
   String get languageButton => _t('عربي', 'EN');
   String searchFor(String q) => _t('Search for “$q”', 'ابحث عن «$q»');
 
@@ -27,6 +36,23 @@ class S {
   String get keyMissingBody => _t(
       'Searching needs a free Geoapify API key. Put it in keys.json in the project folder, then rebuild the app.',
       'البحث يحتاج إلى مفتاح Geoapify مجاني. ضعه في ملف keys.json داخل مجلد المشروع ثم أعد بناء التطبيق.');
+
+  // Welcome screens
+  String get skip => _t('Skip', 'تخطي');
+  String get next => _t('Next', 'التالي');
+  String get getStarted => _t("Let's start", 'ابدأ الآن');
+  String get onb1Title => _t('Find any place near you', 'اعثر على أي مكان بالقرب منك');
+  String get onb1Body => _t(
+      'Restaurants, pharmacies, hospitals, malls and 60 kinds of places, in Arabic and English.',
+      'مطاعم، صيدليات، مستشفيات، مولات و60 نوعاً من الأماكن، بالعربية والإنجليزية.');
+  String get onb2Title => _t('Everything in one place', 'كل التفاصيل في مكان واحد');
+  String get onb2Body => _t(
+      'See the distance, opening hours and phone number, and save your favorite places.',
+      'اعرف المسافة وساعات العمل ورقم الهاتف، واحفظ أماكنك المفضلة.');
+  String get onb3Title => _t('We take you there', 'نوصلك خطوة بخطوة');
+  String get onb3Body => _t(
+      'Tap "Guide me" and follow the route by car or on foot until you arrive.',
+      'اضغط «خذني إليه» واتبع الطريق بالسيارة أو مشياً حتى تصل.');
 
   // Splash & menu
   String get tagline => _t('Everything you need, near you', 'كل ما تحتاجه، بالقرب منك');
@@ -66,6 +92,12 @@ class S {
   String get listView => _t('List', 'قائمة');
   String get mapView => _t('Map', 'خريطة');
   String get noResults => _t('Nothing found nearby', 'لا توجد نتائج قريبة');
+  String get openNowFilter => _t('Open now', 'مفتوح الآن');
+  String get hasPhoneFilter => _t('Has phone', 'فيه رقم هاتف');
+  String get sortNearest => _t('Nearest', 'الأقرب');
+  String get sortName => _t('A–Z', 'أ - ي');
+  String get noFilterMatch => _t('No places match these filters', 'لا توجد أماكن تطابق هذه الفلاتر');
+  String get clearFilters => _t('Clear filters', 'إزالة الفلاتر');
   String noExactMatch(String q) => _t(
       'No place named “$q” was found. These are similar places:',
       'لم نجد مكاناً باسم «$q». هذه أماكن مشابهة:');

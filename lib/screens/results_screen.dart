@@ -40,7 +40,24 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
   bool _noLocation = false;
   LocationError? _locationError;
   String? _error;
-  List<Place> _places = const [];
+  List<Place> _all = const [];
+  bool _openOnly = false;
+  bool _phoneOnly = false;
+  bool _sortByName = false;
+
+  /// Results after the filters and sort the user picked.
+  List<Place> get _places {
+    var list = _all;
+    if (_openOnly) list = list.where((p) => p.openNow == true).toList();
+    if (_phoneOnly) list = list.where((p) => p.phone != null).toList();
+    if (_sortByName) {
+      final ar = S.of(context).ar;
+      list = [...list]..sort((a, b) => a.title(ar).compareTo(b.title(ar)));
+    }
+    return list;
+  }
+
+  bool get _filtering => _openOnly || _phoneOnly;
   bool _exact = true;
   int _selected = 0;
   int _requestId = 0;
@@ -105,7 +122,7 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
       }
       if (!mounted || id != _requestId) return;
       setState(() {
-        _places = places;
+        _all = places;
         _exact = exact;
         _loading = false;
         _selected = 0;
@@ -216,6 +233,43 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
                         _search();
                       },
                     ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // Filters and sorting.
+            SizedBox(
+              height: 34,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
+                    child: Center(
+                      child: Icon(Icons.tune_rounded, color: Colors.white.withValues(alpha: 0.9), size: 20),
+                    ),
+                  ),
+                  _pill(
+                    label: s.sortNearest,
+                    selected: !_sortByName,
+                    onTap: () => setState(() => _sortByName = false),
+                  ),
+                  _pill(
+                    label: s.sortName,
+                    selected: _sortByName,
+                    onTap: () => setState(() => _sortByName = true),
+                  ),
+                  _pill(
+                    label: '🟢 ${s.openNowFilter}',
+                    selected: _openOnly,
+                    onTap: () => setState(() => _openOnly = !_openOnly),
+                  ),
+                  _pill(
+                    label: '📞 ${s.hasPhoneFilter}',
+                    selected: _phoneOnly,
+                    onTap: () => setState(() => _phoneOnly = !_phoneOnly),
+                  ),
                 ],
               ),
             ),
@@ -339,6 +393,20 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
       );
     }
     if (!_loading && _places.isEmpty) {
+      if (_filtering && _all.isNotEmpty) {
+        return _message(
+          icon: Icons.filter_alt_off_rounded,
+          title: s.noFilterMatch,
+          action: GradientButton(
+            label: s.clearFilters,
+            icon: Icons.close_rounded,
+            onPressed: () => setState(() {
+              _openOnly = false;
+              _phoneOnly = false;
+            }),
+          ),
+        );
+      }
       return _message(icon: Icons.search_off_rounded, title: s.noResults, body: s.noResultsHint);
     }
     return null;
@@ -372,7 +440,8 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
     final showSimilar = !_exact;
     final items = [
       if (showSimilar) _similarBanner(s),
-      for (final p in _places) PlaceCard(place: p, onTap: () => _openPlace(p)),
+      for (final (i, p) in _places.indexed)
+        AppearIn(index: i, child: PlaceCard(place: p, onTap: () => _openPlace(p))),
     ];
     return RefreshIndicator(
       onRefresh: _search,

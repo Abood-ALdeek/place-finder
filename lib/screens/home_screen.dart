@@ -10,6 +10,8 @@ import '../widgets/app_menu.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/location_prompt.dart';
 import '../widgets/ui.dart';
+import '../services/places_service.dart' show PlacesApiException;
+import 'place_screen.dart';
 import 'results_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -113,6 +115,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           else if (_searchFocus.hasFocus && AppServices.of(context).settings.recentSearches.isNotEmpty)
             ..._recent(s)
           else ...[
+            _sectionTitle(s.nearestNow),
+            SliverToBoxAdapter(child: _nearestRow(s)),
             _sectionTitle(s.popular),
             SliverToBoxAdapter(
               child: SizedBox(
@@ -283,6 +287,91 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ]),
       ),
     ];
+  }
+
+  String? _findingNearest;
+
+  /// Finds the nearest place of [c] (preferring one that is open now) and
+  /// opens it straight away.
+  Future<void> _openNearest(Category c) async {
+    if (_findingNearest != null) return;
+    final here = userLocation.value;
+    if (here == null) {
+      _askForLocation(_locationError ?? LocationError.unavailable);
+      return;
+    }
+    final s = S.of(context);
+    final services = AppServices.of(context);
+    setState(() => _findingNearest = c.id);
+    try {
+      final places = await services.places
+          .searchCategory(c, lat: here.latitude, lng: here.longitude, radiusMeters: 10000, arabic: s.ar);
+      if (!mounted) return;
+      if (places.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.noneNearby(c.label(s.ar)))));
+        return;
+      }
+      final open = places.where((p) => p.openNow == true);
+      final best = open.isNotEmpty && open.first.distance < places.first.distance + 1500 ? open.first : places.first;
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceScreen(place: best)));
+    } on PlacesApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(s.friendlyError(network: e.isNetwork, keyProblem: e.isKeyProblem, rateLimited: e.isRateLimited)),
+      ));
+    } finally {
+      if (mounted) setState(() => _findingNearest = null);
+    }
+  }
+
+  Widget _nearestRow(S s) {
+    const ids = ['pharmacy', 'hospital', 'fuel', 'atm'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow()),
+        child: Row(children: [
+          for (final id in ids)
+            Expanded(
+              child: Builder(builder: (context) {
+                final c = categoryById(id)!;
+                final busy = _findingNearest == id;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _openNearest(c),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: c.color.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: busy
+                              ? SizedBox.square(
+                                  dimension: 22,
+                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: c.color),
+                                )
+                              : CategoryIcon(c, size: 24, color: c.color),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(s.nearestOf(c.id),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.2)),
+                    ]),
+                  ),
+                );
+              }),
+            ),
+        ]),
+      ),
+    );
   }
 
   List<Widget> _recent(S s) {

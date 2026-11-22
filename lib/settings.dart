@@ -18,6 +18,7 @@ class AppSettings extends ChangeNotifier {
   static const _radiusKey = 'radius_km';
   static const _recentKey = 'recent_searches';
   static const _favoritesKey = 'favorites';
+  static const _onboardingKey = 'seen_onboarding';
   static const radiusOptions = [1, 3, 5, 10, 25];
   static const maxRecent = 8;
 
@@ -31,6 +32,10 @@ class AppSettings extends ChangeNotifier {
   bool get arabic => _language == 'ar';
   int get radiusKm => _radiusKm;
   List<String> get recentSearches => List.unmodifiable(_recent);
+
+  /// Welcome screens are shown only on the very first launch.
+  bool get seenOnboarding => _prefs.getBool(_onboardingKey) ?? false;
+  void markOnboardingSeen() => _prefs.setBool(_onboardingKey, true);
 
   void setLanguage(String code) {
     if (code == _language) return;
