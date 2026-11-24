@@ -232,6 +232,171 @@ class S {
   String get headTo => _t('Head to the destination', 'توجّه نحو الوجهة');
   String get calculating => _t('Finding the best route…', 'جارٍ إيجاد أفضل طريق…');
 
+  // ---- Weather ----
+  String get weather => _t('Weather', 'الطقس');
+  String get feelsLike => _t('Feels like', 'الإحساس الفعلي');
+  String get humidity => _t('Humidity', 'الرطوبة');
+  String get wind => _t('Wind', 'الرياح');
+  String get uvIndex => _t('UV index', 'الأشعة فوق البنفسجية');
+  String get rainChance => _t('Rain chance', 'احتمال المطر');
+  String get sunrise => _t('Sunrise', 'الشروق');
+  String get sunset => _t('Sunset', 'الغروب');
+  String get next24h => _t('Next 24 hours', 'الـ 24 ساعة القادمة');
+  String get next7days => _t('Next 7 days', 'الأيام السبعة القادمة');
+  String get now => _t('Now', 'الآن');
+  String get today => _t('Today', 'اليوم');
+  String get tomorrow => _t('Tomorrow', 'غداً');
+  String get weatherFailed => _t('Could not load the weather. Check the internet.', 'تعذّر تحميل الطقس. تأكد من الإنترنت.');
+  String get weatherSource => _t('Live forecast for your exact location · Open-Meteo',
+      'توقعات مباشرة لموقعك بالضبط · Open-Meteo');
+  String updatedAt(DateTime t) => _t('Updated ${clock(t)}', 'آخر تحديث ${clock(t)}');
+  String kmh(double v) => _t('${v.round()} km/h', '${v.round()} كم/س');
+  String mm(double v) => _t('${v.toStringAsFixed(1)} mm', '${v.toStringAsFixed(1)} ملم');
+
+  String hourLabel(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return ar ? '$h ${t.hour < 12 ? 'ص' : 'م'}' : '$h ${t.hour < 12 ? 'AM' : 'PM'}';
+  }
+
+  String weekday(DateTime d) => ar
+      ? const ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'][d.weekday - 1]
+      : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][d.weekday - 1];
+
+  String windFrom(double deg) {
+    const en = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    const arabic = ['شمالية', 'شمالية شرقية', 'شرقية', 'جنوبية شرقية', 'جنوبية', 'جنوبية غربية', 'غربية', 'شمالية غربية'];
+    final i = ((deg % 360) / 45).round() % 8;
+    return ar ? arabic[i] : en[i];
+  }
+
+  String uvLevel(double uv) => uv < 3
+      ? _t('Low', 'منخفض')
+      : uv < 6
+          ? _t('Moderate', 'متوسط')
+          : uv < 8
+              ? _t('High', 'مرتفع')
+              : uv < 11
+                  ? _t('Very high', 'مرتفع جداً')
+                  : _t('Extreme', 'شديد');
+
+  /// Words for a WMO weather code.
+  String weatherText(int code) => switch (code) {
+        0 => _t('Clear sky', 'صافٍ'),
+        1 => _t('Mostly clear', 'صافٍ غالباً'),
+        2 => _t('Partly cloudy', 'غائم جزئياً'),
+        3 => _t('Cloudy', 'غائم'),
+        45 || 48 => _t('Fog', 'ضباب'),
+        51 => _t('Light drizzle', 'رذاذ خفيف'),
+        53 || 55 => _t('Drizzle', 'رذاذ'),
+        56 || 57 => _t('Freezing drizzle', 'رذاذ متجمّد'),
+        61 => _t('Light rain', 'مطر خفيف'),
+        63 => _t('Rain', 'مطر'),
+        65 => _t('Heavy rain', 'مطر غزير'),
+        66 || 67 => _t('Freezing rain', 'مطر متجمّد'),
+        71 => _t('Light snow', 'ثلج خفيف'),
+        73 => _t('Snow', 'ثلج'),
+        75 => _t('Heavy snow', 'ثلج كثيف'),
+        77 => _t('Snow grains', 'حبيبات ثلج'),
+        80 => _t('Light showers', 'زخات خفيفة'),
+        81 => _t('Showers', 'زخات مطر'),
+        82 => _t('Heavy showers', 'زخات غزيرة'),
+        85 || 86 => _t('Snow showers', 'زخات ثلج'),
+        95 => _t('Thunderstorm', 'عاصفة رعدية'),
+        96 || 99 => _t('Thunderstorm with hail', 'عاصفة رعدية مع برد'),
+        _ => _t('Cloudy', 'غائم'),
+      };
+
+  /// A short tip for the current weather.
+  String? weatherTip({required int code, required double temp, required double uv, required double wind}) {
+    if (code >= 95) return _t('Thunderstorm: stay indoors if you can.', 'عاصفة رعدية: ابقَ في مكان مغلق إن أمكن.');
+    if (code == 45 || code == 48) return _t('Fog: drive slowly and use low beams.', 'ضباب: قُد ببطء واستخدم الأضواء المنخفضة.');
+    if (code >= 51 && code <= 82) return _t('Wet roads: keep your distance while driving.', 'طرق مبتلّة: حافظ على مسافة أمان أثناء القيادة.');
+    if (temp >= 35) return _t('Very hot: drink water and avoid the midday sun.', 'حر شديد: اشرب الماء وتجنّب شمس الظهيرة.');
+    if (temp <= 3) return _t('Very cold: frost is possible, dress warmly.', 'برد شديد: احتمال صقيع، البس ملابس دافئة.');
+    if (wind >= 40) return _t('Strong wind: watch out for dust.', 'رياح قوية: انتبه من الغبار.');
+    if (uv >= 8) return _t('Strong sun: use sunscreen.', 'أشعة شمس قوية: استخدم واقي الشمس.');
+    return null;
+  }
+
+  // ---- Fuel ----
+  String get fuelPrices => _t('Fuel prices', 'أسعار المحروقات');
+  String get fuelFailed => _t('Could not load fuel prices. Check the internet.', 'تعذّر تحميل أسعار المحروقات. تأكد من الإنترنت.');
+  String get fuelNoCountry => _t('No fuel prices are available for your country yet.', 'لا تتوفر أسعار محروقات لبلدك حالياً.');
+  String get officialPrices => _t('Official prices this month', 'الأسعار الرسمية لهذا الشهر');
+  String get fuelNote => _t('Changes are compared with the previous price list.', 'التغيّر مقارنةً بالتسعيرة السابقة.');
+  String get unchanged => _t('No change', 'بدون تغيير');
+  String get perLiter => _t('per liter', 'لكل لتر');
+  String get perKg => _t('per kg', 'لكل كغ');
+  String get perGallon => _t('per gallon', 'لكل غالون');
+  String get fullTank => _t('Fill-up cost', 'تكلفة التعبئة');
+  String get liters => _t('liters', 'لتر');
+  String get nearestFuelStation => _t('Nearest gas station', 'أقرب محطة وقود');
+  String fuelUpdated(DateTime d) =>
+      _t('Updated ${d.day}/${d.month}/${d.year}', 'آخر تحديث ${d.day}/${d.month}/${d.year}');
+
+  String perUnit(String unit) => switch (unit) {
+        'kg' => perKg,
+        'gallon' => perGallon,
+        _ => perLiter,
+      };
+
+  /// Local names for currencies of nearby countries; others stay as codes.
+  String currency(String code) => ar
+      ? const {
+            'JOD': 'دينار',
+            'SAR': 'ريال',
+            'AED': 'درهم',
+            'KWD': 'دينار',
+            'QAR': 'ريال',
+            'BHD': 'دينار',
+            'OMR': 'ريال',
+            'EGP': 'جنيه',
+            'IQD': 'دينار',
+            'SYP': 'ليرة',
+            'LBP': 'ليرة',
+            'ILS': 'شيكل',
+            'TRY': 'ليرة',
+            'MAD': 'درهم',
+            'TND': 'دينار',
+            'DZD': 'دينار',
+            'LYD': 'دينار',
+            'USD': 'دولار',
+            'EUR': 'يورو',
+            'GBP': 'جنيه إسترليني',
+          }[code] ??
+          code
+      : code;
+
+  String countryName(String code, String english) => ar
+      ? const {
+            'JO': 'الأردن', 'SA': 'السعودية', 'AE': 'الإمارات', 'KW': 'الكويت', 'QA': 'قطر',
+            'BH': 'البحرين', 'OM': 'عُمان', 'EG': 'مصر', 'IQ': 'العراق', 'SY': 'سوريا',
+            'LB': 'لبنان', 'PS': 'فلسطين', 'TR': 'تركيا', 'MA': 'المغرب', 'TN': 'تونس',
+            'DZ': 'الجزائر', 'LY': 'ليبيا', 'YE': 'اليمن', 'SD': 'السودان', 'US': 'الولايات المتحدة',
+            'GB': 'بريطانيا', 'DE': 'ألمانيا', 'FR': 'فرنسا',
+          }[code] ??
+          english
+      : english;
+
+  /// Country-aware fuel names: Jordan sells by octane (90 / 95 / 98).
+  String fuelName(String type, String country) {
+    final jo = country == 'JO';
+    return switch (type) {
+      'gasoline_regular' => _t('Regular gasoline', 'بنزين عادي'),
+      'gasoline' => jo ? _t('Gasoline 90', 'بنزين أوكتان 90') : _t('Gasoline', 'بنزين'),
+      'gasoline_premium' => jo ? _t('Gasoline 95', 'بنزين أوكتان 95') : _t('Premium gasoline', 'بنزين ممتاز'),
+      'gasoline_super' => jo ? _t('Gasoline 98', 'بنزين أوكتان 98') : _t('Super gasoline', 'بنزين سوبر'),
+      'premium' => _t('Premium', 'بنزين ممتاز'),
+      'diesel_regular' || 'diesel' => _t('Diesel', 'ديزل (سولار)'),
+      'diesel_premium' => _t('Premium diesel', 'ديزل ممتاز'),
+      'kerosene' => _t('Kerosene', 'كاز'),
+      'lpg' => _t('Auto gas (LPG)', 'غاز سيارات'),
+      'cng' => _t('Natural gas (CNG)', 'غاز طبيعي مضغوط'),
+      'e85' => _t('Ethanol E85', 'إيثانول E85'),
+      _ => type,
+    };
+  }
+
   String km(int n) => _t('$n km', '$n كم');
 
   String distance(double meters) {

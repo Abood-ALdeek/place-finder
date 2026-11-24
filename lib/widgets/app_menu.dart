@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../main.dart';
 import '../screens/favorites_screen.dart';
+import '../screens/fuel_screen.dart';
+import '../screens/weather_screen.dart';
 import '../services/location_service.dart';
 import '../settings.dart';
 import '../theme.dart';
@@ -48,6 +50,8 @@ class AppMenu extends StatelessWidget {
               Navigator.push(context, MaterialPageRoute(builder: (_) => const FavoritesScreen()));
             },
           ),
+          const _WeatherTile(),
+          const _FuelTile(),
           _MenuTile(
             icon: Icons.translate_rounded,
             title: s.language,
@@ -170,12 +174,13 @@ class AppMenu extends StatelessWidget {
 }
 
 class _MenuTile extends StatelessWidget {
-  const _MenuTile({required this.icon, required this.title, required this.onTap, this.value});
+  const _MenuTile({required this.icon, required this.title, required this.onTap, this.value, this.iconColor = AppColors.violet});
 
   final IconData icon;
   final String title;
   final String? value;
   final VoidCallback onTap;
+  final Color iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -190,10 +195,10 @@ class _MenuTile extends StatelessWidget {
           leading: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppColors.violet.withValues(alpha: 0.1),
+              color: iconColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: AppColors.violet, size: 22),
+            child: Icon(icon, color: iconColor, size: 22),
           ),
           title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -204,6 +209,89 @@ class _MenuTile extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Weather entry showing the temperature right now ("24° ☀").
+class _WeatherTile extends StatefulWidget {
+  const _WeatherTile();
+
+  @override
+  State<_WeatherTile> createState() => _WeatherTileState();
+}
+
+class _WeatherTileState extends State<_WeatherTile> {
+  String? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final here = userLocation.value;
+      if (here == null || !mounted) return;
+      try {
+        final w = await AppServices.of(context).weather.forecast(here.latitude, here.longitude);
+        if (mounted) setState(() => _value = '${w.temp.round()}°');
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuTile(
+      icon: Icons.wb_sunny_rounded,
+      iconColor: const Color(0xFFF57C00),
+      title: S.of(context).weather,
+      value: _value,
+      onTap: () {
+        Navigator.pop(context);
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const WeatherScreen()));
+      },
+    );
+  }
+}
+
+/// Fuel entry showing the everyday gasoline price ("1.08 دينار").
+class _FuelTile extends StatefulWidget {
+  const _FuelTile();
+
+  @override
+  State<_FuelTile> createState() => _FuelTileState();
+}
+
+class _FuelTileState extends State<_FuelTile> {
+  String? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final here = userLocation.value;
+      if (here == null || !mounted) return;
+      final services = AppServices.of(context);
+      final s = S.of(context);
+      try {
+        final code = await services.places.countryCode(here.latitude, here.longitude);
+        if (code == null) return;
+        final f = await services.fuel.forCountry(code);
+        if (f == null || !mounted) return;
+        setState(() => _value = '${f.prices.first.price.toStringAsFixed(2)} ${s.currency(f.currency)}');
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuTile(
+      icon: Icons.local_gas_station_rounded,
+      iconColor: const Color(0xFF2E7D32),
+      title: S.of(context).fuelPrices,
+      value: _value,
+      onTap: () {
+        Navigator.pop(context);
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const FuelScreen()));
+      },
     );
   }
 }

@@ -5,9 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
 import 'screens/splash_screen.dart';
+import 'services/fuel_service.dart';
 import 'services/places_service.dart';
 import 'services/routes_service.dart';
 import 'services/tomtom_service.dart';
+import 'services/weather_service.dart';
 import 'settings.dart';
 import 'theme.dart';
 
@@ -30,6 +32,8 @@ class AppServices extends InheritedWidget {
     required this.places,
     required this.routes,
     required this.settings,
+    required this.weather,
+    required this.fuel,
     required super.child,
   });
 
@@ -37,6 +41,8 @@ class AppServices extends InheritedWidget {
   final PlacesService places;
   final RoutesService routes;
   final AppSettings settings;
+  final WeatherService weather;
+  final FuelService fuel;
 
   static AppServices of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppServices>()!;
@@ -61,6 +67,8 @@ class _PlaceFinderAppState extends State<PlaceFinderApp> {
     tomtom: TomTomService(widget.config.tomtomKey),
   );
   late final _routes = RoutesService(widget.config.geoapifyKey);
+  final _weather = WeatherService();
+  final _fuel = FuelService();
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +78,8 @@ class _PlaceFinderAppState extends State<PlaceFinderApp> {
       places: _places,
       routes: _routes,
       settings: settings,
+      weather: _weather,
+      fuel: _fuel,
       child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => MaterialApp(

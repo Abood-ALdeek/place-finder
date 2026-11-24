@@ -265,6 +265,33 @@ class PlacesService {
     }
   }
 
+  final _cities = <String, String?>{};
+
+  /// City (or town / village) at a point, e.g. "الزرقاء", plus the area
+  /// inside it when known: "الزرقاء · حي معصوم".
+  Future<String?> cityAt(double lat, double lng, {required bool arabic}) async {
+    final key = '${lat.toStringAsFixed(2)},${lng.toStringAsFixed(2)},$arabic';
+    if (_cities.containsKey(key)) return _cities[key];
+    try {
+      final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+        'lat': '$lat',
+        'lon': '$lng',
+        'format': 'json',
+        'lang': arabic ? 'ar' : 'en',
+        'apiKey': apiKey,
+      }));
+      final results = json['results'] as List? ?? const [];
+      if (results.isEmpty) return null;
+      final r = results.first as Map<String, dynamic>;
+      final city = (r['city'] ?? r['town'] ?? r['village'] ?? r['county'] ?? r['state']) as String?;
+      final area = (r['suburb'] ?? r['district'] ?? r['neighbourhood']) as String?;
+      final text = [city, if (area != null && area != city) area].whereType<String>().join(' · ');
+      return _cities[key] = text.isEmpty ? null : text;
+    } catch (_) {
+      return null;
+    }
+  }
+
   final _countries = <String, String?>{};
 
   /// Two-letter country code at a point ("jo"), looked up once per area.
