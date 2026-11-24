@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../services/prayer_service.dart' show PrayerSlot;
+
 /// All user-facing text, in English and Arabic.
 class S {
   const S(this.ar);
@@ -19,7 +21,13 @@ class S {
   String get noLocation => _t('Location off · tap to retry', 'الموقع متوقف · اضغط للمحاولة');
   String get searchHint => _t('Search restaurants, pharmacies, anything…', 'ابحث عن مطعم، صيدلية، أي شيء…');
   String get popular => _t('Popular', 'الأكثر طلباً');
+  String get voiceSearch => _t('Voice search', 'بحث صوتي');
+  String get listening => _t('Listening… say what you need', 'أستمع إليك… قل ما تبحث عنه');
+  String get voiceUnavailable =>
+      _t('Voice search is not available on this phone.', 'البحث الصوتي غير متاح على هذا الهاتف.');
   String get nearestNow => _t('Nearest to you now', 'الأقرب إليك الآن');
+  String get openPharmacies => _t('Pharmacies open now', 'صيدليات مفتوحة الآن');
+  String get openPharmaciesHint => _t('Including 24-hour ones', 'ومنها صيدليات 24 ساعة');
   String nearestOf(String id) => switch (id) {
         'pharmacy' => _t('Nearest pharmacy', 'أقرب صيدلية'),
         'hospital' => _t('Nearest hospital', 'أقرب مستشفى'),
@@ -130,6 +138,56 @@ class S {
   String get call => _t('Call', 'اتصال');
   String get noNumber => _t('No number', 'لا يوجد رقم');
   String get share => _t('Share', 'مشاركة');
+  String get whatsapp => _t('WhatsApp', 'واتساب');
+
+  // Prayer
+  String get prayerTimes => _t('Prayer times', 'مواقيت الصلاة');
+  String prayerName(PrayerSlot s) => switch (s) {
+        PrayerSlot.fajr => _t('Fajr', 'الفجر'),
+        PrayerSlot.sunrise => _t('Sunrise', 'الشروق'),
+        PrayerSlot.dhuhr => _t('Dhuhr', 'الظهر'),
+        PrayerSlot.asr => _t('Asr', 'العصر'),
+        PrayerSlot.maghrib => _t('Maghrib', 'المغرب'),
+        PrayerSlot.isha => _t('Isha', 'العشاء'),
+      };
+  String nextPrayerIs(String name) => _t('Time left until $name', 'المتبقي على صلاة $name');
+  String atTime(String t) => _t('at $t', 'الساعة $t');
+  String nextPrayerShort(String name, Duration left) {
+    final h = left.inHours, m = left.inMinutes % 60;
+    final when = h > 0 ? _t('${h}h ${m}m', '$h س $m د') : _t('$m min', '$m دقيقة');
+    return _t('$name in $when', '$name بعد $when');
+  }
+  String get qiblaDirection => _t('Qibla direction', 'اتجاه القبلة');
+  String get facingQibla => _t('You are facing the Qibla ✓', 'أنت باتجاه القبلة ✓');
+  String get turnToQibla =>
+      _t('Turn until the gold arrow points up', 'استدر حتى يشير السهم الذهبي إلى الأعلى');
+  String get noCompass => _t('This phone has no compass. Use the angle shown.', 'لا توجد بوصلة في هذا الهاتف. استخدم الزاوية الظاهرة.');
+  String get nearestMosques => _t('Nearest mosques', 'أقرب المساجد');
+
+  /// 12-hour clock: "4:05 م" / "4:05 PM".
+  String clock(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute.toString().padLeft(2, '0');
+    final pm = t.hour >= 12;
+    return _t('$h:$m ${pm ? 'PM' : 'AM'}', '$h:$m ${pm ? 'م' : 'ص'}');
+  }
+
+  // Emergency
+  String get emergency => _t('Emergency', 'الطوارئ');
+  String get emergencyHint => _t('Stay calm. Help is one tap away.', 'حافظ على هدوئك، المساعدة على بُعد ضغطة.');
+  String callEmergency(String n) => _t('Call $n', 'اتصل بـ $n');
+  String get emergencyServices =>
+      _t('Ambulance · Police · Civil defense', 'إسعاف · شرطة · دفاع مدني');
+  String get yourLocation => _t('Your location now', 'موقعك الآن');
+  String get sendLocationWhatsApp => _t('Send my location on WhatsApp', 'أرسل موقعي عبر واتساب');
+  String get sendLocationOther => _t('Send my location (SMS…)', 'أرسل موقعي (رسالة…)');
+  String get sosMessage => _t('🚨 I need help. This is my location:', '🚨 أحتاج مساعدة. هذا موقعي:');
+  String get nearestHelp => _t('Nearest help', 'أقرب مساعدة');
+  String get nearestOpenPharmacy => _t('Nearest pharmacy open now', 'أقرب صيدلية مفتوحة الآن');
+  String get nearestPolice => _t('Nearest police station', 'أقرب مركز شرطة');
+  String get sos => _t('SOS', 'طوارئ');
+  String get whatsappGreeting => _t('Hello, I found you on Place Finder.', 'مرحباً، وجدتكم عبر تطبيق دليل الأماكن.');
+  String get open24h => _t('24 hours', '24 ساعة');
   String get favorites => _t('Favorites', 'المفضلة');
   String get addFavorite => _t('Add to favorites', 'أضف إلى المفضلة');
   String get removeFavorite => _t('Remove from favorites', 'إزالة من المفضلة');

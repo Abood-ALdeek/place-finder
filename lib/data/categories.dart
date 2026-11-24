@@ -109,6 +109,35 @@ Category? exactCategory(String query) {
   return null;
 }
 
+/// The category a single word names, e.g. "صيدلية", "pharmacy", "مول",
+/// "بنزين" (matches a category name or one of its keywords exactly).
+Category? categoryForWord(String word) {
+  final w = normalizeText(word);
+  if (w.isEmpty) return null;
+  for (final c in categories) {
+    if (normalizeText(c.queryAr) == w || normalizeText(c.queryEn) == w) return c;
+    if (c.keywords.any((k) => normalizeText(k) == w)) return c;
+  }
+  return null;
+}
+
+/// Drops the filler of spoken requests: "وين أقرب صيدلية" → "صيدلية",
+/// "where is the nearest pharmacy" → "pharmacy".
+String cleanVoiceQuery(String text) {
+  const fillers = [
+    'وين', 'وينه', 'وينها', 'اقرب', 'أقرب', 'بدي', 'دلني', 'على', 'ابحث', 'عن', 'في', 'هون', 'قريب', 'قريبه',
+    'where', 'is', 'the', 'nearest', 'closest', 'find', 'me', 'a', 'an', 'near', 'search', 'for',
+  ];
+  final kept = text
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((w) => !fillers.map(normalizeText).contains(normalizeText(w).replaceAll('?', '').replaceAll('؟', '')))
+      .join(' ')
+      .replaceAll(RegExp('[?؟]'), '')
+      .trim();
+  return kept.isEmpty ? text.trim() : kept;
+}
+
 Category? categoryById(String id) {
   for (final c in categories) {
     if (c.id == id) return c;

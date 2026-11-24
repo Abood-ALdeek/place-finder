@@ -182,6 +182,26 @@ class PlacesService {
     return words.every((w) => name.contains(w) || compact.contains(w));
   }
 
+  /// Street address at a point ("شارع الملك عبدالله، الزرقاء"), for the
+  /// emergency screen. Null when it cannot be found.
+  Future<String?> addressAt(double lat, double lng, {required bool arabic}) async {
+    try {
+      final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+        'lat': '$lat',
+        'lon': '$lng',
+        'format': 'json',
+        'lang': arabic ? 'ar' : 'en',
+        'apiKey': apiKey,
+      }));
+      final results = json['results'] as List? ?? const [];
+      if (results.isEmpty) return null;
+      final r = results.first as Map<String, dynamic>;
+      return (r['formatted'] ?? r['address_line1']) as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   final _countries = <String, String?>{};
 
   /// Two-letter country code at a point ("jo"), looked up once per area.

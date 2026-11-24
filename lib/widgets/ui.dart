@@ -117,6 +117,25 @@ class AppearIn extends StatelessWidget {
   }
 }
 
+/// Blue "24 hours" pill for places that never close.
+class Badge24h extends StatelessWidget {
+  const Badge24h({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    const color = Color(0xFF1565C0);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.schedule_rounded, size: 12, color: color),
+        const SizedBox(width: 3),
+        Text(S.of(context).open24h, style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+      ]),
+    );
+  }
+}
+
 /// Green "Open" / red "Closed" pill.
 class OpenBadge extends StatelessWidget {
   const OpenBadge({super.key, required this.open});
@@ -276,7 +295,10 @@ class PlaceCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         const Icon(Icons.call_rounded, size: 15, color: AppColors.openGreen),
                       ],
-                      if (place.openNow != null) ...[
+                      if (place.isOpen24h) ...[
+                        const SizedBox(width: 6),
+                        const Badge24h(),
+                      ] else if (place.openNow != null) ...[
                         const SizedBox(width: 6),
                         OpenBadge(open: place.openNow!),
                       ],

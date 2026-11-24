@@ -1,0 +1,32 @@
+import 'package:latlong2/latlong.dart';
+
+import '../data/categories.dart';
+import '../models/place.dart';
+import 'places_service.dart';
+
+/// The nearest place of [category] within [radiusMeters]. With [preferOpen],
+/// a place that is open right now wins if it is at most 1.5 km further than
+/// the nearest one; with [openOnly], closed or unknown places are skipped
+/// when any open one exists.
+Future<Place?> findNearest(
+  PlacesService places,
+  Category category,
+  LatLng here, {
+  required bool arabic,
+  bool preferOpen = true,
+  bool openOnly = false,
+  int radiusMeters = 10000,
+}) async {
+  final results = await places.searchCategory(category,
+      lat: here.latitude, lng: here.longitude, radiusMeters: radiusMeters, arabic: arabic);
+  return pickNearest(results, preferOpen: preferOpen, openOnly: openOnly);
+}
+
+Place? pickNearest(List<Place> results, {bool preferOpen = true, bool openOnly = false}) {
+  if (results.isEmpty) return null;
+  final sorted = [...results]..sort((a, b) => a.distance.compareTo(b.distance));
+  final open = sorted.where((p) => p.openNow == true).toList();
+  if (openOnly && open.isNotEmpty) return open.first;
+  if (preferOpen && open.isNotEmpty && open.first.distance < sorted.first.distance + 1500) return open.first;
+  return sorted.first;
+}

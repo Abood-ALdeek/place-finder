@@ -18,11 +18,14 @@ const _radiusOptionsKm = [1, 3, 5, 10, 25];
 
 /// Places for a [category] or a free-text [query], as a list or on a map.
 class ResultsScreen extends StatefulWidget {
-  const ResultsScreen({super.key, this.category, this.query})
+  const ResultsScreen({super.key, this.category, this.query, this.openNowOnly = false})
       : assert(category != null || query != null);
 
   final Category? category;
   final String? query;
+
+  /// Start with the "open now" filter on (e.g. "pharmacies open now").
+  final bool openNowOnly;
 
   @override
   State<ResultsScreen> createState() => _ResultsScreenState();
@@ -41,7 +44,7 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
   LocationError? _locationError;
   String? _error;
   List<Place> _all = const [];
-  bool _openOnly = false;
+  late bool _openOnly = widget.openNowOnly;
   bool _phoneOnly = false;
   bool _sortByName = false;
 

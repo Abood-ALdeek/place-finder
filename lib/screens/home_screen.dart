@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../data/categories.dart';
 import '../l10n/strings.dart';
@@ -10,7 +13,11 @@ import '../widgets/app_menu.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/location_prompt.dart';
 import '../widgets/ui.dart';
+import '../services/nearest.dart';
 import '../services/places_service.dart' show PlacesApiException;
+import '../services/prayer_service.dart';
+import 'emergency_screen.dart';
+import 'prayer_screen.dart';
 import 'place_screen.dart';
 import 'results_screen.dart';
 
@@ -27,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _location = LocationService();
   bool _locating = true;
   bool _promptedOnce = false;
+  Timer? _clock;
   LocationError? _locationError;
 
   @override
@@ -34,6 +42,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _searchFocus.addListener(() => setState(() {}));
+    // Keeps the "next prayer in …" card current.
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
+    });
     // The splash screen usually found the position already; don't ask twice.
     if (userLocation.value != null) {
       _locating = false;
@@ -45,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -87,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final q = text.trim();
     if (q.isEmpty) return;
     AppServices.of(context).settings.addRecentSearch(q);
-    final exact = exactCategory(q);
+    final exact = exactCategory(q) ?? categoryForWord(q);
     if (exact != null) return _openCategory(exact);
     _searchFocus.unfocus();
     Navigator.push(context, MaterialPageRoute(builder: (_) => ResultsScreen(query: q)));
@@ -117,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           else ...[
             _sectionTitle(s.nearestNow),
             SliverToBoxAdapter(child: _nearestRow(s)),
+            SliverToBoxAdapter(child: _quickCards(s)),
             _sectionTitle(s.popular),
             SliverToBoxAdapter(
               child: SizedBox(
@@ -194,6 +208,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
               const Spacer(),
               Material(
+                color: const Color(0xFFE53935),
+                borderRadius: BorderRadius.circular(20),
+                elevation: 3,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Row(children: [
+                      const Icon(Icons.emergency_rounded, color: Colors.white, size: 18),
+                      const SizedBox(width: 4),
+                      Text(s.sos, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
                 color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(20),
                 child: InkWell(
@@ -237,15 +269,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 onChanged: (_) => setState(() {}),
                 onSubmitted: _openQuery,
                 decoration: InputDecoration(
-                  hintText: s.searchHint,
                   hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
                   prefixIcon: const Icon(Icons.search_rounded, color: AppColors.violet),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
+                  suffixIcon: _search.text.isNotEmpty && !_listening
+                      ? IconButton(
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () => setState(_search.clear),
+                        )
+                      : IconButton(
+                          tooltip: s.voiceSearch,
+                          onPressed: _voiceSearch,
+                          icon: AnimatedContainer(
+                            duration: const Duration(milliseconds: 250),
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: _listening ? const Color(0xFFE53935) : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                              color: _listening ? Colors.white : AppColors.violet,
+                            ),
+                          ),
                         ),
+                  hintText: _listening ? s.listening : s.searchHint,
                   border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(vertical: 16),
                 ),
@@ -291,6 +338,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   String? _findingNearest;
 
+  final _speech = SpeechToText();
+  bool _listening = false;
+
+  /// Voice search: listens in the app language, shows the words as they
+  /// come, then searches ("وين أقرب صيدلية" opens Pharmacies).
+  Future<void> _voiceSearch() async {
+    final s = S.of(context);
+    if (_listening) {
+      await _speech.stop();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    final ok = await _speech.initialize(
+      onStatus: (status) {
+        if ((status == 'done' || status == 'notListening') && mounted) setState(() => _listening = false);
+      },
+      onError: (_) {
+        if (mounted) setState(() => _listening = false);
+      },
+    );
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.voiceUnavailable)));
+      return;
+    }
+    setState(() => _listening = true);
+    await _speech.listen(
+      onResult: (r) {
+        if (!mounted) return;
+        setState(() => _search.text = r.recognizedWords);
+        if (r.finalResult && r.recognizedWords.trim().isNotEmpty) {
+          setState(() => _listening = false);
+          _openQuery(cleanVoiceQuery(r.recognizedWords));
+        }
+      },
+      listenOptions: SpeechListenOptions(
+        localeId: s.ar ? 'ar_JO' : 'en_US',
+        listenFor: const Duration(seconds: 12),
+        pauseFor: const Duration(seconds: 3),
+        partialResults: true,
+      ),
+    );
+  }
+
   /// Finds the nearest place of [c] (preferring one that is open now) and
   /// opens it straight away.
   Future<void> _openNearest(Category c) async {
@@ -304,15 +395,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final services = AppServices.of(context);
     setState(() => _findingNearest = c.id);
     try {
-      final places = await services.places
-          .searchCategory(c, lat: here.latitude, lng: here.longitude, radiusMeters: 10000, arabic: s.ar);
+      final best = await findNearest(services.places, c, here, arabic: s.ar);
       if (!mounted) return;
-      if (places.isEmpty) {
+      if (best == null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s.noneNearby(c.label(s.ar)))));
         return;
       }
-      final open = places.where((p) => p.openNow == true);
-      final best = open.isNotEmpty && open.first.distance < places.first.distance + 1500 ? open.first : places.first;
       await Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceScreen(place: best)));
     } on PlacesApiException catch (e) {
       if (!mounted) return;
@@ -371,6 +459,79 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
         ]),
       ),
+    );
+  }
+
+  /// Next prayer (with time left) and "pharmacies open now".
+  Widget _quickCards(S s) {
+    final here = userLocation.value;
+    String prayerText = s.prayerTimes;
+    if (here != null) {
+      final (slot, time) = PrayerService.next(here.latitude, here.longitude, DateTime.now());
+      prayerText = s.nextPrayerShort(s.prayerName(slot), time.difference(DateTime.now()));
+    }
+    Widget card({
+      required List<Color> colors,
+      required Widget icon,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+    }) =>
+        Expanded(
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: softShadow(colors.last),
+              ),
+              child: Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(14)),
+                  child: icon,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12)),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(children: [
+        card(
+          colors: const [Color(0xFF004D40), Color(0xFF00897B)],
+          icon: const Icon(Icons.mosque_rounded, color: Colors.white, size: 22),
+          title: s.prayerTimes,
+          subtitle: prayerText,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen())),
+        ),
+        const SizedBox(width: 12),
+        card(
+          colors: const [Color(0xFF00A152), Color(0xFF00C853)],
+          icon: CategoryIcon(categoryById('pharmacy'), size: 22),
+          title: s.openPharmacies,
+          subtitle: s.openPharmaciesHint,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => ResultsScreen(category: categoryById('pharmacy'), openNowOnly: true)),
+          ),
+        ),
+      ]),
     );
   }
 

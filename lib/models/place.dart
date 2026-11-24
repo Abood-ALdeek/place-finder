@@ -14,6 +14,35 @@ double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
   return 2 * r * math.asin(math.sqrt(a));
 }
 
+/// Mobile-number prefixes (country code + mobile start) for the region.
+const _mobilePrefixes = [
+  '9627', // Jordan 07x
+  '9665', // Saudi Arabia
+  '9715', // UAE
+  '201', // Egypt
+  '97059', '97056', // Palestine
+  '9647', // Iraq
+  '9655', '9656', '9659', // Kuwait
+  '9743', '9745', '9746', '9747', // Qatar
+  '9733', // Bahrain
+  '9689', '9687', // Oman
+  '9613', '96170', '96171', '96176', '96178', '96179', '96181', // Lebanon
+  '9639', // Syria
+];
+
+/// WhatsApp digits for [phone] if it is a mobile number, else null.
+/// Accepts "+962 79 123 4567", "00962791234567" and local "0791234567".
+String? whatsappDigits(String? phone) {
+  if (phone == null) return null;
+  var d = phone.split(';').first.replaceAll(RegExp(r'[^\d+]'), '');
+  if (d.startsWith('00')) d = '+${d.substring(2)}';
+  if (!d.startsWith('+') && d.startsWith('07') && d.length == 10) d = '+962${d.substring(1)}';
+  if (!d.startsWith('+')) return null;
+  d = d.substring(1);
+  if (d.length < 10) return null;
+  return _mobilePrefixes.any(d.startsWith) ? d : null;
+}
+
 /// A place from Geoapify (OpenStreetMap data).
 class Place {
   const Place({
@@ -49,6 +78,16 @@ class Place {
   final String? openingHours;
 
   bool get hasName => nameAr != null || nameEn != null;
+
+  /// Open around the clock ("24/7")?
+  bool get isOpen24h {
+    final h = openingHours?.toLowerCase().replaceAll(' ', '');
+    return h != null && (h == '24/7' || h == 'mo-su00:00-24:00' || h == '00:00-24:00');
+  }
+
+  /// International digits for WhatsApp ("962791234567") when the phone is a
+  /// mobile number (WhatsApp needs a mobile); null for landlines.
+  String? get whatsappNumber => whatsappDigits(phone);
 
   /// Open right now? Null when the hours are unknown or unreadable.
   bool? get openNow => openingHours == null ? null : isOpenAt(openingHours!, DateTime.now());

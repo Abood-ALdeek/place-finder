@@ -31,6 +31,12 @@ class _PlaceScreenState extends State<PlaceScreen> {
 
   Uri get _googleMapsUri => Uri.parse('https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}');
 
+  /// Opens a WhatsApp chat with the place, with a polite greeting ready.
+  Future<void> _whatsapp() {
+    final s = S.of(context);
+    return _open(Uri.https('wa.me', '/${p.whatsappNumber}', {'text': s.whatsappGreeting}));
+  }
+
   /// Sends the place (name, address, phone, map link) to any app.
   Future<void> _share() {
     final s = S.of(context);
@@ -231,6 +237,13 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       color: p.phone != null ? AppColors.openGreen : AppColors.muted,
                       onTap: _call,
                     ),
+                    if (p.whatsappNumber != null)
+                      RoundAction(
+                        icon: Icons.chat_rounded,
+                        label: s.whatsapp,
+                        color: const Color(0xFF25D366),
+                        onTap: _whatsapp,
+                      ),
                     RoundAction(
                       icon: Icons.language_rounded,
                       label: s.website,

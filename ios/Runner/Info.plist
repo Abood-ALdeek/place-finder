@@ -55,6 +55,10 @@
 			<string>https</string>
 			<string>comgooglemaps</string>
 		</array>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>The microphone is used only for voice search. يُستخدم الميكروفون للبحث الصوتي فقط.</string>
+		<key>NSSpeechRecognitionUsageDescription</key>
+		<string>Speech recognition turns your voice search into text. يحوّل التعرف على الكلام بحثك الصوتي إلى نص.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Your location is used to find places near you. يُستخدم موقعك للعثور على الأماكن القريبة منك.</string>
 		<key>CFBundleLocalizations</key>
