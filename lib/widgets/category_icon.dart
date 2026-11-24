@@ -7,7 +7,14 @@ import '../data/categories.dart';
 /// recognisable symbol: the snake (Rod of Asclepius) for pharmacies and a
 /// real barber pole for barbers.
 class CategoryIcon extends StatelessWidget {
-  const CategoryIcon(this.category, {super.key, this.size = 24, this.color = Colors.white, this.faded = false});
+  const CategoryIcon(
+    this.category, {
+    super.key,
+    this.size = 24,
+    this.color = Colors.white,
+    this.faded = false,
+    this.animated = false,
+  });
 
   final Category? category;
   final double size;
@@ -16,6 +23,9 @@ class CategoryIcon extends StatelessWidget {
   /// Watermark style (big, see-through) used behind cards.
   final bool faded;
 
+  /// Moving parts where an icon has them (the barber pole's turning stripes).
+  final bool animated;
+
   @override
   Widget build(BuildContext context) {
     final c = category;
@@ -23,7 +33,9 @@ class CategoryIcon extends StatelessWidget {
     if (c?.id == 'pharmacy') {
       return SizedBox.square(
         dimension: size,
-        child: Center(child: FaIcon(FontAwesomeIcons.staffSnake, size: size * 0.86, color: tint)),
+        child: Center(
+          child: FaIcon(FontAwesomeIcons.staffSnake, size: size * 0.86, color: tint),
+        ),
       );
     }
     if (c?.id == 'barber') {
@@ -31,7 +43,7 @@ class CategoryIcon extends StatelessWidget {
         dimension: size,
         child: Opacity(
           opacity: faded ? 0.25 : 1,
-          child: CustomPaint(painter: BarberPolePainter()),
+          child: animated && !faded ? const _TurningPole() : CustomPaint(painter: BarberPolePainter()),
         ),
       );
     }
@@ -39,9 +51,37 @@ class CategoryIcon extends StatelessWidget {
   }
 }
 
+/// The barber pole with its stripes turning, like the real thing.
+class _TurningPole extends StatefulWidget {
+  const _TurningPole();
+
+  @override
+  State<_TurningPole> createState() => _TurningPoleState();
+}
+
+class _TurningPoleState extends State<_TurningPole> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(painter: BarberPolePainter(phase: _c)),
+  );
+}
+
 /// A classic barber pole: chrome caps and a glass tube with red, white and
 /// blue spiral stripes.
 class BarberPolePainter extends CustomPainter {
+  BarberPolePainter({this.phase}) : super(repaint: phase);
+
+  /// 0..1 turning the stripes upwards; null = still.
+  final Animation<double>? phase;
+
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
@@ -61,7 +101,10 @@ class BarberPolePainter extends CustomPainter {
     final topCap = Rect.fromCenter(center: Offset(cx, top + s * 0.17), width: capW, height: capH);
     final bottomCap = Rect.fromCenter(center: Offset(cx, top + s * 0.89), width: capW, height: capH);
     for (final cap in [topCap, bottomCap]) {
-      canvas.drawRRect(RRect.fromRectAndRadius(cap, Radius.circular(capH / 2)), Paint()..shader = chrome.createShader(cap));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(cap, Radius.circular(capH / 2)),
+        Paint()..shader = chrome.createShader(cap),
+      );
     }
 
     // Glass tube with spiral stripes.
@@ -72,7 +115,8 @@ class BarberPolePainter extends CustomPainter {
     final stripe = w * 0.42;
     final colors = [const Color(0xFFD7263D), const Color(0xFF1B4FBF)];
     var i = 0;
-    for (var y = tube.top - w * 1.2; y < tube.bottom + w; y += stripe * 1.5) {
+    final shift = (phase?.value ?? 0) * stripe * 3; // two stripes = one full turn
+    for (var y = tube.top - w * 1.2 - stripe * 3 + (stripe * 3 - shift); y < tube.bottom + w; y += stripe * 1.5) {
       final path = Path()
         ..moveTo(tube.left, y)
         ..lineTo(tube.right, y - w * 0.75)
@@ -85,17 +129,19 @@ class BarberPolePainter extends CustomPainter {
     canvas.drawRect(
       tube,
       Paint()
-        ..shader = LinearGradient(colors: [
-          Colors.black.withValues(alpha: 0.25),
-          Colors.white.withValues(alpha: 0.35),
-          Colors.transparent,
-          Colors.black.withValues(alpha: 0.3),
-        ], stops: const [0, 0.3, 0.6, 1])
-            .createShader(tube),
+        ..shader = LinearGradient(
+          colors: [
+            Colors.black.withValues(alpha: 0.25),
+            Colors.white.withValues(alpha: 0.35),
+            Colors.transparent,
+            Colors.black.withValues(alpha: 0.3),
+          ],
+          stops: const [0, 0.3, 0.6, 1],
+        ).createShader(tube),
     );
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(BarberPolePainter old) => false;
+  bool shouldRepaint(BarberPolePainter old) => old.phase != phase;
 }

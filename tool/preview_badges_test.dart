@@ -44,11 +44,20 @@ void main() {
         ),
       ),
     ));
-    await tester.runAsync(() async {
-      final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 2);
-      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File('build/badges.png')..createSync(recursive: true)..writeAsBytesSync(bytes!.buffer.asUint8List());
-    });
+    Future<void> shot(String name) async {
+      await tester.runAsync(() async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 2);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('build/$name.png')..createSync(recursive: true)..writeAsBytesSync(bytes!.buffer.asUint8List());
+      });
+    }
+
+    await shot('badges');
+    for (final ms in [900, 1300, 1700, 2100, 2500]) {
+      await tester.pump(const Duration(milliseconds: 400));
+      await shot('badges_$ms');
+    }
+    await tester.pumpWidget(const SizedBox());
   });
 }

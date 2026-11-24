@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../main.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../widgets/motion.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_menu.dart';
@@ -121,53 +122,55 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       drawer: const AppMenu(),
       body: AppBackground(
         child: GestureDetector(
-        onTap: () => _searchFocus.unfocus(),
-        child: CustomScrollView(slivers: [
-          SliverToBoxAdapter(child: _header(s)),
-          if (!hasKey) SliverToBoxAdapter(child: _keyMissingCard(s)),
-          if (suggesting)
-            ..._suggestions(s, typed)
-          else if (_searchFocus.hasFocus && AppServices.of(context).settings.recentSearches.isNotEmpty)
-            ..._recent(s)
-          else ...[
-            _sectionTitle(s.nearestNow),
-            SliverToBoxAdapter(child: _nearestRow(s)),
-            SliverToBoxAdapter(child: _quickCards(s)),
-            _sectionTitle(s.popular),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 150,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-                  itemCount: popular.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) => PopularCard(category: popular[i], onTap: () => _openCategory(popular[i])),
-                ),
-              ),
-            ),
-            for (final section in Section.values) ...[
-              _sectionTitle(section.label(s.ar)),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-                sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 96,
-                    mainAxisExtent: 118,
-                    crossAxisSpacing: 4,
-                    mainAxisSpacing: 4,
+          onTap: () => _searchFocus.unfocus(),
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _header(s)),
+              if (!hasKey) SliverToBoxAdapter(child: _keyMissingCard(s)),
+              if (suggesting)
+                ..._suggestions(s, typed)
+              else if (_searchFocus.hasFocus && AppServices.of(context).settings.recentSearches.isNotEmpty)
+                ..._recent(s)
+              else ...[
+                _sectionTitle(s.nearestNow),
+                SliverToBoxAdapter(child: _nearestRow(s)),
+                SliverToBoxAdapter(child: _quickCards(s)),
+                _sectionTitle(s.popular),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 150,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                      itemCount: popular.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      itemBuilder: (_, i) => PopularCard(category: popular[i], onTap: () => _openCategory(popular[i])),
+                    ),
                   ),
-                  itemCount: categoriesIn(section).length,
-                  itemBuilder: (_, i) {
-                    final c = categoriesIn(section)[i];
-                    return CategoryTile(category: c, onTap: () => _openCategory(c));
-                  },
                 ),
-              ),
+                for (final section in Section.values) ...[
+                  _sectionTitle(section.label(s.ar)),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    sliver: SliverGrid.builder(
+                      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: 96,
+                        mainAxisExtent: 118,
+                        crossAxisSpacing: 4,
+                        mainAxisSpacing: 4,
+                      ),
+                      itemCount: categoriesIn(section).length,
+                      itemBuilder: (_, i) {
+                        final c = categoriesIn(section)[i];
+                        return CategoryTile(category: c, onTap: () => _openCategory(c));
+                      },
+                    ),
+                  ),
+                ],
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
             ],
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
-        ]),
+          ),
         ),
       ),
     );
@@ -177,29 +180,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final locationText = _locating
         ? s.locating
         : _locationError != null
-            ? s.noLocation
-            : s.nearYou;
+        ? s.noLocation
+        : s.nearYou;
     Widget roundButton({
       required IconData icon,
       required String tooltip,
       required VoidCallback onTap,
       Color color = const Color(0x33FFFFFF),
       bool glow = false,
-    }) =>
-        Tooltip(
-          message: tooltip,
-          child: Material(
-            color: color,
-            shape: const CircleBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
-            elevation: glow ? 4 : 0,
-            shadowColor: color,
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: onTap,
-              child: SizedBox.square(dimension: 42, child: Icon(icon, color: Colors.white, size: 22)),
-            ),
-          ),
-        );
+    }) => Tooltip(
+      message: tooltip,
+      child: Material(
+        color: color,
+        shape: const CircleBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
+        elevation: glow ? 4 : 0,
+        shadowColor: color,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox.square(dimension: 42, child: Icon(icon, color: Colors.white, size: 22)),
+        ),
+      ),
+    );
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -207,185 +209,223 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         gradient: AppColors.brandGradient,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
       ),
-      child: Stack(children: [
-        // Soft light shapes for depth.
-        PositionedDirectional(
-          end: -60,
-          top: -40,
-          child: Container(
-            width: 200,
-            height: 200,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.07)),
-          ),
-        ),
-        PositionedDirectional(
-          start: -50,
-          bottom: 40,
-          child: Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05)),
-          ),
-        ),
-        SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // Menu on one side; emergency and language on the other.
-              Row(children: [
-                Builder(
-                  builder: (context) => roundButton(
-                    icon: Icons.menu_rounded,
-                    tooltip: s.menu,
-                    onTap: () => Scaffold.of(context).openDrawer(),
-                  ),
-                ),
-                const Spacer(),
-                roundButton(
-                  icon: Icons.emergency_rounded,
-                  tooltip: s.emergency,
-                  color: const Color(0xFFE53935),
-                  glow: true,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
-                ),
-                const SizedBox(width: 10),
-                Material(
-                  color: const Color(0x33FFFFFF),
-                  shape: const StadiumBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: AppServices.of(context).settings.toggleLanguage,
-                    child: SizedBox(
-                      height: 42,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
-                          const SizedBox(width: 6),
-                          Text(s.languageButton,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              // Logo and name.
-              Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
-                  ),
-                  child: const AppLogo(size: 46),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s.appTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
-                    Text(s.tagline,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
-                  ]),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              Text(s.greeting,
-                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
-            const SizedBox(height: 6),
-            InkWell(
-              onTap: _locationError != null ? () => _askForLocation(_locationError!) : null,
-              child: Row(children: [
-                const Icon(Icons.location_on_rounded, color: Colors.white, size: 18),
-                const SizedBox(width: 4),
-                Text(locationText, style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
-              ]),
+      child: Stack(
+        children: [
+          // Soft light shapes for depth.
+          PositionedDirectional(
+            end: -60,
+            top: -40,
+            child: Container(
+              width: 200,
+              height: 200,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.07)),
             ),
-            const SizedBox(height: 18),
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, 8))],
-              ),
-              child: TextField(
-                controller: _search,
-                focusNode: _searchFocus,
-                textInputAction: TextInputAction.search,
-                onChanged: (_) => setState(() {}),
-                onSubmitted: _openQuery,
-                decoration: InputDecoration(
-                  hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.violet),
-                  suffixIcon: _search.text.isNotEmpty && !_listening
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () => setState(_search.clear),
-                        )
-                      : IconButton(
-                          tooltip: s.voiceSearch,
-                          onPressed: _voiceSearch,
-                          icon: AnimatedContainer(
-                            duration: const Duration(milliseconds: 250),
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: _listening ? const Color(0xFFE53935) : Colors.transparent,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                              color: _listening ? Colors.white : AppColors.violet,
+          ),
+          PositionedDirectional(
+            start: -50,
+            bottom: 40,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05)),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Menu on one side; emergency and language on the other.
+                  Row(
+                    children: [
+                      Builder(
+                        builder: (context) => roundButton(
+                          icon: Icons.menu_rounded,
+                          tooltip: s.menu,
+                          onTap: () => Scaffold.of(context).openDrawer(),
+                        ),
+                      ),
+                      const Spacer(),
+                      PulseRings(
+                        color: const Color(0xFFFF8A80),
+                        child: roundButton(
+                          icon: Icons.emergency_rounded,
+                          tooltip: s.emergency,
+                          color: const Color(0xFFE53935),
+                          glow: true,
+                          onTap: () =>
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: const Color(0x33FFFFFF),
+                        shape: const StadiumBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: AppServices.of(context).settings.toggleLanguage,
+                          child: SizedBox(
+                            height: 42,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    s.languageButton,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                  hintText: _listening ? s.listening : s.searchHint,
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  // Logo and name.
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
+                        ),
+                        child: const AppLogo(size: 46),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.appTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              s.tagline,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    s.greeting,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  InkWell(
+                    onTap: _locationError != null ? () => _askForLocation(_locationError!) : null,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.location_on_rounded, color: Colors.white, size: 18),
+                        const SizedBox(width: 4),
+                        Text(locationText, style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, 8))],
+                    ),
+                    child: TextField(
+                      controller: _search,
+                      focusNode: _searchFocus,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: _openQuery,
+                      decoration: InputDecoration(
+                        hintStyle: const TextStyle(color: AppColors.muted, fontSize: 14),
+                        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.violet),
+                        suffixIcon: _search.text.isNotEmpty && !_listening
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () => setState(_search.clear),
+                              )
+                            : IconButton(
+                                tooltip: s.voiceSearch,
+                                onPressed: _voiceSearch,
+                                icon: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 250),
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: _listening ? const Color(0xFFE53935) : Colors.transparent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    _listening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                                    color: _listening ? Colors.white : AppColors.violet,
+                                  ),
+                                ),
+                              ),
+                        hintText: _listening ? s.listening : s.searchHint,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ]),
           ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 
   Widget _sectionTitle(String text) => SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-          child: Text(text,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+      child: Text(
+        text,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink),
+      ),
+    ),
+  );
 
   List<Widget> _suggestions(S s, String typed) {
     final matches = searchCategories(typed).take(8).toList();
     return [
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-        sliver: SliverList.list(children: [
-          _suggestionTile(
-            icon: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
-            gradient: AppColors.brandGradient,
-            title: s.searchFor(typed),
-            onTap: () => _openQuery(typed),
-          ),
-          for (final c in matches)
+        sliver: SliverList.list(
+          children: [
             _suggestionTile(
-              icon: CategoryIcon(c, size: 24),
-              gradient: c.gradient,
-              title: c.label(s.ar),
-              onTap: () => _openCategory(c),
+              icon: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
+              gradient: AppColors.brandGradient,
+              title: s.searchFor(typed),
+              onTap: () => _openQuery(typed),
             ),
-        ]),
+            for (final c in matches)
+              _suggestionTile(
+                icon: CategoryIcon(c, size: 24),
+                gradient: c.gradient,
+                title: c.label(s.ar),
+                onTap: () => _openCategory(c),
+              ),
+          ],
+        ),
       ),
     ];
   }
@@ -458,9 +498,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceScreen(place: best)));
     } on PlacesApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(s.friendlyError(network: e.isNetwork, keyProblem: e.isKeyProblem, rateLimited: e.isRateLimited)),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            s.friendlyError(network: e.isNetwork, keyProblem: e.isKeyProblem, rateLimited: e.isRateLimited),
+          ),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _findingNearest = null);
     }
@@ -472,54 +516,71 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow()),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: softShadow(),
+        ),
         // Top-aligned with a fixed two-line label area, so every circle sits
         // on the same line even when a label wraps.
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final id in ids)
-            Expanded(
-              child: Builder(builder: (context) {
-                final c = categoryById(id)!;
-                final busy = _findingNearest == id;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _openNearest(c),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: c.color.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.color.withValues(alpha: 0.45), width: 2),
-                        ),
-                        child: Center(
-                          child: busy
-                              ? SizedBox.square(
-                                  dimension: 22,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5, color: c.color),
-                                )
-                              : CategoryIcon(c, size: 24, color: c.color),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final id in ids)
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final c = categoryById(id)!;
+                    final busy = _findingNearest == id;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _openNearest(c),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 52,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: c.color.withValues(alpha: 0.12),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: c.color.withValues(alpha: 0.45), width: 2),
+                              ),
+                              child: Center(
+                                child: busy
+                                    ? SizedBox.square(
+                                        dimension: 22,
+                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: c.color),
+                                      )
+                                    : CategoryIcon(c, size: 24, color: c.color),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              height: 30,
+                              child: Text(
+                                s.nearestOf(c.id),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 30,
-                        child: Text(s.nearestOf(c.id),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.25)),
-                      ),
-                    ]),
-                  ),
-                );
-              }),
-            ),
-        ]),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -538,22 +599,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       required String title,
       required String subtitle,
       required VoidCallback onTap,
-    }) =>
-        Expanded(
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              height: 118,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.2),
-                boxShadow: softShadow(colors.last),
-              ),
-              // Icon on top, full-width text below: nothing gets cut off.
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
+    }) => Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 118,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.2),
+            boxShadow: softShadow(colors.last),
+          ),
+          // Icon on top, full-width text below: nothing gets cut off.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -565,42 +628,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   const Spacer(),
                   Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
-                ]),
-                const Spacer(),
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                Text(subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5)),
-              ]),
-            ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5),
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-      child: Row(children: [
-        card(
-          colors: const [Color(0xFF004D40), Color(0xFF00897B)],
-          icon: const Icon(Icons.mosque_rounded, color: Colors.white, size: 22),
-          title: s.prayerTimes,
-          subtitle: prayerText,
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen())),
-        ),
-        const SizedBox(width: 12),
-        card(
-          colors: const [Color(0xFF00A152), Color(0xFF00C853)],
-          icon: CategoryIcon(categoryById('pharmacy'), size: 22),
-          title: s.openPharmacies,
-          subtitle: s.openPharmaciesHint,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => ResultsScreen(category: categoryById('pharmacy'), openNowOnly: true)),
+      child: Row(
+        children: [
+          card(
+            colors: const [Color(0xFF004D40), Color(0xFF00897B)],
+            icon: const Icon(Icons.mosque_rounded, color: Colors.white, size: 22),
+            title: s.prayerTimes,
+            subtitle: prayerText,
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerScreen())),
           ),
-        ),
-      ]),
+          const SizedBox(width: 12),
+          card(
+            colors: const [Color(0xFF00A152), Color(0xFF00C853)],
+            icon: CategoryIcon(categoryById('pharmacy'), size: 22),
+            title: s.openPharmacies,
+            subtitle: s.openPharmaciesHint,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ResultsScreen(category: categoryById('pharmacy'), openNowOnly: true)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -610,35 +681,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 12, 4),
-          child: Row(children: [
-            const Icon(Icons.history_rounded, color: AppColors.muted, size: 20),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(s.recentSearches,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
-            ),
-            TextButton(
-              onPressed: () => setState(settings.clearRecentSearches),
-              child: Text(s.clear),
-            ),
-          ]),
+          child: Row(
+            children: [
+              const Icon(Icons.history_rounded, color: AppColors.muted, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  s.recentSearches,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
+                ),
+              ),
+              TextButton(onPressed: () => setState(settings.clearRecentSearches), child: Text(s.clear)),
+            ],
+          ),
         ),
       ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         sliver: SliverToBoxAdapter(
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final q in settings.recentSearches)
-              ActionChip(
-                avatar: const Icon(Icons.north_west_rounded, size: 16, color: AppColors.violet),
-                label: Text(q),
-                backgroundColor: Colors.white,
-                onPressed: () {
-                  _search.text = q;
-                  _openQuery(q);
-                },
-              ),
-          ]),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final q in settings.recentSearches)
+                ActionChip(
+                  avatar: const Icon(Icons.north_west_rounded, size: 16, color: AppColors.violet),
+                  label: Text(q),
+                  backgroundColor: Colors.white,
+                  onPressed: () {
+                    _search.text = q;
+                    _openQuery(q);
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     ];
@@ -649,52 +725,57 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     required Gradient gradient,
     required String title,
     required VoidCallback onTap,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Material(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          child: ListTile(
-            onTap: onTap,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 2))],
-              ),
-              child: Center(child: icon),
-            ),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-            trailing: const Icon(Icons.chevron_right_rounded),
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 2))],
           ),
+          child: Center(child: icon),
         ),
-      );
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        trailing: const Icon(Icons.chevron_right_rounded),
+      ),
+    ),
+  );
 
   Widget _keyMissingCard(S s) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFF4E5),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.orange.withValues(alpha: 0.4)),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.key_rounded, color: AppColors.orange),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF4E5),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.orange.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.key_rounded, color: AppColors.orange),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(s.keyMissingTitle, style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(s.keyMissingBody, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-              ]),
+              ],
             ),
-          ]),
-        ),
-      );
+          ),
+        ],
+      ),
+    ),
+  );
 }

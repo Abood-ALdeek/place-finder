@@ -5,6 +5,7 @@ import '../l10n/strings.dart';
 import '../models/place.dart';
 import '../theme.dart';
 import 'category_icon.dart';
+import 'motion.dart';
 
 /// Square gradient icon + label, used in the category grid.
 class CategoryTile extends StatelessWidget {
@@ -16,20 +17,24 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Column(children: [
-        IconBadge(category: category, size: 62),
-        const SizedBox(height: 8),
-        Text(
-          category.label(s.ar),
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink, height: 1.2),
+    return PressScale(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Column(
+          children: [
+            IconBadge(category: category, size: 62),
+            const SizedBox(height: 8),
+            Text(
+              category.label(s.ar),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink, height: 1.2),
+            ),
+          ],
         ),
-      ]),
+      ),
     );
   }
 }
@@ -37,10 +42,13 @@ class CategoryTile extends StatelessWidget {
 /// A category icon as a framed tile: colour gradient, white inner border, a
 /// thin outer ring in the category colour, and a soft light reflection on top.
 class IconBadge extends StatelessWidget {
-  const IconBadge({super.key, required this.category, this.size = 62});
+  const IconBadge({super.key, required this.category, this.size = 62, this.lively = true});
 
   final Category? category;
   final double size;
+
+  /// Moves now and then (pop, wiggle, heartbeat…) with a light sweep.
+  final bool lively;
 
   @override
   Widget build(BuildContext context) {
@@ -69,10 +77,7 @@ class IconBadge extends StatelessWidget {
       ),
       child: Container(
         padding: const EdgeInsets.all(2.4),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(radius + 1.8),
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(radius + 1.8)),
         child: Container(
           decoration: BoxDecoration(
             gradient: category?.gradient ?? AppColors.brandGradient,
@@ -80,32 +85,43 @@ class IconBadge extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(radius - 0.6),
-            child: Stack(fit: StackFit.expand, children: [
-              // Gloss on the top half and a soft shade along the bottom.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.32),
-                      Colors.white.withValues(alpha: 0.0),
-                      Colors.black.withValues(alpha: 0.0),
-                      Colors.black.withValues(alpha: 0.12),
-                    ],
-                    stops: const [0, 0.48, 0.7, 1],
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Gloss on the top half and a soft shade along the bottom.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.32),
+                        Colors.white.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.0),
+                        Colors.black.withValues(alpha: 0.12),
+                      ],
+                      stops: const [0, 0.48, 0.7, 1],
+                    ),
                   ),
                 ),
-              ),
-              // Thin inner highlight rim.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius - 0.6),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1),
+                // Thin inner highlight rim.
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(radius - 0.6),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1),
+                  ),
                 ),
-              ),
-              Center(child: CategoryIcon(category, size: size * 0.46)),
-            ]),
+                if (lively)
+                  LivelyIcon(
+                    seed: category?.id ?? 'x',
+                    move: moveFor(category?.id),
+                    shineRadius: radius,
+                    child: Center(child: CategoryIcon(category, size: size * 0.46, animated: true)),
+                  )
+                else
+                  Center(child: CategoryIcon(category, size: size * 0.46)),
+              ],
+            ),
           ),
         ),
       ),
@@ -123,42 +139,50 @@ class PopularCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 132,
-        decoration: BoxDecoration(
-          gradient: category.gradient,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: softShadow(category.color),
-        ),
-        child: Stack(children: [
-          PositionedDirectional(
-            end: -14,
-            bottom: -14,
-            child: CategoryIcon(category, size: 86, faded: true),
+    return PressScale(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 132,
+          decoration: BoxDecoration(
+            gradient: category.gradient,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: softShadow(category.color),
           ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
+          child: Stack(
+            children: [
+              PositionedDirectional(end: -14, bottom: -14, child: CategoryIcon(category, size: 86, faded: true)),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
+                      ),
+                      child: CategoryIcon(category, size: 24),
+                    ),
+                    const Spacer(),
+                    Text(
+                      category.label(s.ar),
+                      maxLines: 2,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        height: 1.2,
+                      ),
+                    ),
+                  ],
                 ),
-                child: CategoryIcon(category, size: 24),
               ),
-              const Spacer(),
-              Text(
-                category.label(s.ar),
-                maxLines: 2,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15, height: 1.2),
-              ),
-            ]),
+            ],
           ),
-        ]),
+        ),
       ),
     );
   }
@@ -198,11 +222,17 @@ class Badge24h extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.schedule_rounded, size: 12, color: color),
-        const SizedBox(width: 3),
-        Text(S.of(context).open24h, style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.schedule_rounded, size: 12, color: color),
+          const SizedBox(width: 3),
+          Text(
+            S.of(context).open24h,
+            style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -231,16 +261,25 @@ class StatusBadge extends StatelessWidget {
         border: guess ? Border.all(color: color.withValues(alpha: 0.5)) : null,
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(label,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: color, fontWeight: guess ? FontWeight.w600 : FontWeight.w700, fontSize: 12)),
-        ),
-      ]),
+              style: TextStyle(color: color, fontWeight: guess ? FontWeight.w600 : FontWeight.w700, fontSize: 12),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -258,11 +297,21 @@ class OpenBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-        const SizedBox(width: 4),
-        Text(open ? s.open : s.closed, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
-      ]),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            open ? s.open : s.closed,
+            style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -278,14 +327,18 @@ class CategoryArt extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(gradient: category?.gradient ?? AppColors.brandGradient),
-      child: Stack(fit: StackFit.expand, clipBehavior: Clip.hardEdge, children: [
-        PositionedDirectional(
-          end: -iconSize * 0.5,
-          bottom: -iconSize * 0.5,
-          child: CategoryIcon(category, size: iconSize * 2.6, faded: true),
-        ),
-        Center(child: CategoryIcon(category, size: iconSize * 1.15)),
-      ]),
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.hardEdge,
+        children: [
+          PositionedDirectional(
+            end: -iconSize * 0.5,
+            bottom: -iconSize * 0.5,
+            child: CategoryIcon(category, size: iconSize * 2.6, faded: true),
+          ),
+          Center(child: CategoryIcon(category, size: iconSize * 1.15)),
+        ],
+      ),
     );
   }
 }
@@ -337,11 +390,7 @@ class PlaceCard extends StatelessWidget {
     final s = S.of(context);
     final photo = compact ? 84.0 : 104.0;
     return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: softShadow(),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow()),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -349,75 +398,97 @@ class PlaceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           child: Padding(
             padding: const EdgeInsets.all(10),
-            child: Row(children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  width: photo,
-                  height: photo,
-                  child: CategoryArt(category: place.category, iconSize: compact ? 28 : 34),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    width: photo,
+                    height: photo,
+                    child: CategoryArt(category: place.category, iconSize: compact ? 28 : 34),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(place.title(s.ar),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        place.title(s.ar),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                    if (place.hasName && place.subtitle(s.ar).isNotEmpty)
-                      Text(place.subtitle(s.ar),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink),
+                      ),
+                      if (place.hasName && place.subtitle(s.ar).isNotEmpty)
+                        Text(
+                          place.subtitle(s.ar),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: place.category?.color ?? AppColors.muted)),
-                    if (!compact && place.address != null) ...[
-                      const SizedBox(height: 2),
-                      Text(place.address!,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: place.category?.color ?? AppColors.muted,
+                          ),
+                        ),
+                      if (!compact && place.address != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          place.address!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                    ],
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      if (showDistance)
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.violet.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(place.roadSeconds != null ? Icons.directions_car_rounded : Icons.near_me_rounded,
-                                size: 13, color: AppColors.violet),
-                            const SizedBox(width: 3),
-                            Text(s.reach(place),
-                                style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.violet)),
-                          ]),
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
                         ),
-                      if (place.phone != null) ...[
-                        const SizedBox(width: 6),
-                        const Icon(Icons.call_rounded, size: 15, color: AppColors.openGreen),
                       ],
-                      if (place.isOpen24h) ...[
-                        const SizedBox(width: 6),
-                        const Badge24h(),
-                      ] else if (place.openStatus != OpenStatus.unknown) ...[
-                        const SizedBox(width: 6),
-                        Flexible(child: StatusBadge(status: place.openStatus)),
-                      ],
-                    ]),
-                  ],
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          if (showDistance)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: AppColors.violet.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    place.roadSeconds != null ? Icons.directions_car_rounded : Icons.near_me_rounded,
+                                    size: 13,
+                                    color: AppColors.violet,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    s.reach(place),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.violet,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (place.phone != null) ...[
+                            const SizedBox(width: 6),
+                            const Icon(Icons.call_rounded, size: 15, color: AppColors.openGreen),
+                          ],
+                          if (place.isOpen24h) ...[
+                            const SizedBox(width: 6),
+                            const Badge24h(),
+                          ] else if (place.openStatus != OpenStatus.unknown) ...[
+                            const SizedBox(width: 6),
+                            Flexible(child: StatusBadge(status: place.openStatus)),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: AppColors.muted.withValues(alpha: 0.6)),
-            ]),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted.withValues(alpha: 0.6)),
+              ],
+            ),
           ),
         ),
       ),
@@ -446,30 +517,35 @@ class _ShimmerCardState extends State<ShimmerCard> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     Widget bar(double w, double h) => Container(
-          width: w,
-          height: h,
-          decoration: BoxDecoration(color: const Color(0xFFE9E5F5), borderRadius: BorderRadius.circular(8)),
-        );
+      width: w,
+      height: h,
+      decoration: BoxDecoration(color: const Color(0xFFE9E5F5), borderRadius: BorderRadius.circular(8)),
+    );
     return FadeTransition(
       opacity: Tween(begin: 0.45, end: 1.0).animate(_ctrl),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
-        child: Row(children: [
-          bar(104, 104),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              bar(160, 16),
-              const SizedBox(height: 10),
-              bar(100, 12),
-              const SizedBox(height: 10),
-              bar(120, 12),
-              const SizedBox(height: 10),
-              bar(80, 12),
-            ]),
-          ),
-        ]),
+        child: Row(
+          children: [
+            bar(104, 104),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  bar(160, 16),
+                  const SizedBox(height: 10),
+                  bar(100, 12),
+                  const SizedBox(height: 10),
+                  bar(120, 12),
+                  const SizedBox(height: 10),
+                  bar(80, 12),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -500,11 +576,18 @@ class GradientButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: Colors.white),
-                const SizedBox(width: 8),
-                Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-              ]),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    label,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -515,7 +598,13 @@ class GradientButton extends StatelessWidget {
 
 /// Round white action with icon and caption (Call, Website…).
 class RoundAction extends StatelessWidget {
-  const RoundAction({super.key, required this.icon, required this.label, required this.onTap, this.color = AppColors.violet});
+  const RoundAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.color = AppColors.violet,
+  });
 
   final IconData icon;
   final String label;
@@ -531,19 +620,22 @@ class RoundAction extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
+                child: Icon(icon, color: color),
               ),
-              child: Icon(icon, color: color),
-            ),
-            const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
-          ]),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink),
+              ),
+            ],
+          ),
         ),
       ),
     );
