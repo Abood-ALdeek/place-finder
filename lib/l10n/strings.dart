@@ -192,6 +192,7 @@ class S {
   String get sendLocationOther => _t('Send my location (SMS…)', 'أرسل موقعي (رسالة…)');
   String get sosMessage => _t('🚨 I need help. This is my location:', '🚨 أحتاج مساعدة. هذا موقعي:');
   String get nearestHelp => _t('Nearest help', 'أقرب مساعدة');
+  String get findingNearest => _t('Finding the nearest…', 'جارٍ إيجاد الأقرب…');
   String get nearestOpenPharmacy => _t('Nearest pharmacy open now', 'أقرب صيدلية مفتوحة الآن');
   String get nearestPolice => _t('Nearest police station', 'أقرب مركز شرطة');
   String get sos => _t('SOS', 'طوارئ');

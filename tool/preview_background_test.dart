@@ -17,13 +17,13 @@ void main() {
       rect,
       Paint()
         ..shader = const LinearGradient(
-          colors: [Color(0xFFFBE9EE), Color(0xFFF8F0F2), Color(0xFFF3E3E8)],
-          stops: [0, 0.45, 1],
+          colors: [Color(0xFFFFF1F3), Color(0xFFFBEFF4), Color(0xFFF6ECF6)],
+          stops: [0, 0.5, 1],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ).createShader(rect),
     );
-    const BackdropPainter().paint(canvas, const Size(w, h));
+    BackdropPainter().paint(canvas, const Size(w, h));
     // A sample white card on top, to judge contrast.
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 420, w - 40, 110), const Radius.circular(22)),
         Paint()..color = Colors.white);

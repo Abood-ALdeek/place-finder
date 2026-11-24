@@ -8,7 +8,7 @@ import '../l10n/strings.dart';
 import '../main.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
-import '../widgets/motion.dart';
+import '../widgets/sos_button.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_menu.dart';
@@ -248,16 +248,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       const Spacer(),
-                      PulseRings(
-                        color: const Color(0xFFFF8A80),
-                        child: roundButton(
-                          icon: Icons.emergency_rounded,
-                          tooltip: s.emergency,
-                          color: const Color(0xFFE53935),
-                          glow: true,
-                          onTap: () =>
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
-                        ),
+                      SosButton(
+                        tooltip: s.emergency,
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
                       ),
                       const SizedBox(width: 10),
                       Material(

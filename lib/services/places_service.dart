@@ -54,8 +54,7 @@ class PlacesService {
   final _cache = <String, (DateTime, Map<String, dynamic>)>{};
 
   /// Colourful map tiles; `{r}` becomes `@2x` on sharp screens.
-  String get tileUrl =>
-      'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}{r}.png?apiKey=$apiKey';
+  String get tileUrl => 'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}{r}.png?apiKey=$apiKey';
 
   /// Nearby places in [category], nearest first.
   Future<List<Place>> searchCategory(
@@ -66,15 +65,17 @@ class PlacesService {
     required bool arabic,
   }) async {
     Future<List<Place>> byCategories(List<String> cats, {int limit = categoryLimit}) async {
-      final json = await _get(categoryUri(
-        categories: cats,
-        lat: lat,
-        lng: lng,
-        radiusMeters: radiusMeters,
-        arabic: arabic,
-        key: apiKey,
-        limit: limit,
-      ));
+      final json = await _get(
+        categoryUri(
+          categories: cats,
+          lat: lat,
+          lng: lng,
+          radiusMeters: radiusMeters,
+          arabic: arabic,
+          key: apiKey,
+          limit: limit,
+        ),
+      );
       return [
         for (final f in (json['features'] as List? ?? const []))
           Place.fromGeoapify(
@@ -91,15 +92,21 @@ class PlacesService {
     // source itself says it is this kind of place.
     bool belongs(Place p, String word) => nameHasAnyKeyWord(p, word) || (p.category?.id == category.id);
 
-    Future<List<Place>> byWords(String q) => _geocode(q,
-            lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, nearbyOnly: true)
-        .then((places) => [for (final p in places) if (belongs(p, q)) p.withCategory(category)]);
+    Future<List<Place>> byWords(String q) =>
+        _geocode(q, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, nearbyOnly: true).then(
+          (places) => [
+            for (final p in places)
+              if (belongs(p, q)) p.withCategory(category),
+          ],
+        );
 
     final searches = <Future<List<Place>>>[
       if (category.geo.isNotEmpty)
-        byCategories(category.geo).then((places) =>
-            // Building outlines (e.g. industrial) are mostly unnamed noise.
-            category.geo.any((g) => g.startsWith('building.')) ? places.where((p) => p.hasName).toList() : places),
+        byCategories(category.geo).then(
+          (places) =>
+              // Building outlines (e.g. industrial) are mostly unnamed noise.
+              category.geo.any((g) => g.startsWith('building.')) ? places.where((p) => p.hasName).toList() : places,
+        ),
       byWords(category.queryAr),
       byWords(category.queryEn),
       if (category.extraGeo.isNotEmpty)
@@ -108,10 +115,12 @@ class PlacesService {
         tomtom!.searchCategory(category, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic),
         tomtom!
             .searchText(category.queryAr, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic)
-            .then((places) => [
-                  for (final p in places)
-                    if (belongs(p, category.queryAr)) p.withCategory(category),
-                ]),
+            .then(
+              (places) => [
+                for (final p in places)
+                  if (belongs(p, category.queryAr)) p.withCategory(category),
+              ],
+            ),
       ],
     ];
     final merged = _merge(await _settle(searches));
@@ -142,12 +151,26 @@ class PlacesService {
     final country = await countryCode(lat, lng);
     final results = await _settle([
       _geocode(query, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, nearbyOnly: true),
-      _geocode(query,
-          lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, nearbyOnly: false, country: country),
+      _geocode(
+        query,
+        lat: lat,
+        lng: lng,
+        radiusMeters: radiusMeters,
+        arabic: arabic,
+        nearbyOnly: false,
+        country: country,
+      ),
       if (_useTomTom) ...[
         tomtom!.searchText(query, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic),
-        tomtom!.searchText(query,
-            lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, nearbyOnly: false, country: country),
+        tomtom!.searchText(
+          query,
+          lat: lat,
+          lng: lng,
+          radiusMeters: radiusMeters,
+          arabic: arabic,
+          nearbyOnly: false,
+          country: country,
+        ),
       ],
     ]);
     final all = _merge(results).where((p) => p.distance <= maxWideMeters).toList();
@@ -163,16 +186,32 @@ class PlacesService {
   /// Words that must appear in a place's name: Arabic letters folded, "ال"
   /// dropped so "مستشفى الزرقاء" matches "مستشفى زرقاء", one-letter bits ignored.
   static List<String> queryWords(String text) => [
-        for (final w in normalizeText(text).split(RegExp(r'[\s\-_.,،/()]+')))
-          if (_stripAl(w).length >= 2) _stripAl(w),
-      ];
+    for (final w in normalizeText(text).split(RegExp(r'[\s\-_.,،/()]+')))
+      if (_stripAl(w).length >= 2) _stripAl(w),
+  ];
 
   static String _stripAl(String w) => w.startsWith('ال') && w.length > 3 ? w.substring(2) : w;
 
   /// Words too general to identify a kind of place on their own.
   static const _genericWords = {
-    'محل', 'مكتب', 'مركز', 'مؤسسه', 'شركه', 'shop', 'store', 'office', 'center', 'centre', 'and',
-    'سيارات', 'سياره', 'محطه', 'car', 'cars', 'vehicle', 'station',
+    'محل',
+    'مكتب',
+    'مركز',
+    'مؤسسه',
+    'شركه',
+    'shop',
+    'store',
+    'office',
+    'center',
+    'centre',
+    'and',
+    'سيارات',
+    'سياره',
+    'محطه',
+    'car',
+    'cars',
+    'vehicle',
+    'station',
   };
 
   /// For category word searches: the name holds at least one specific word
@@ -198,10 +237,16 @@ class PlacesService {
   /// [roadLimit] places nearest in a straight line, and returns the list
   /// sorted by who is reached first. If the service fails, the places come
   /// back unchanged.
-  Future<List<Place>> withRoadTimes(List<Place> places, {required double lat, required double lng}) async {
+  Future<List<Place>> withRoadTimes(
+    List<Place> places, {
+    required double lat,
+    required double lng,
+    int limit = roadLimit,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     if (places.isEmpty) return places;
     final byStraight = [...places]..sort((a, b) => a.distance.compareTo(b.distance));
-    final targets = byStraight.take(roadLimit).toList();
+    final targets = byStraight.take(limit).toList();
     String key(Place p) => '${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}>${p.id}';
     final missing = targets.where((p) => !_roadCache.containsKey(key(p))).toList();
 
@@ -214,14 +259,19 @@ class PlacesService {
               body: jsonEncode({
                 'mode': 'drive',
                 'sources': [
-                  {'location': [lng, lat]},
+                  {
+                    'location': [lng, lat],
+                  },
                 ],
                 'targets': [
-                  for (final p in missing) {'location': [p.lng, p.lat]},
+                  for (final p in missing)
+                    {
+                      'location': [p.lng, p.lat],
+                    },
                 ],
               }),
             )
-            .timeout(const Duration(seconds: 15));
+            .timeout(timeout);
         if (res.statusCode == 200) {
           final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
           final row = ((json['sources_to_targets'] as List?)?.first as List?) ?? const [];
@@ -249,13 +299,15 @@ class PlacesService {
   /// emergency screen. Null when it cannot be found.
   Future<String?> addressAt(double lat, double lng, {required bool arabic}) async {
     try {
-      final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
-        'lat': '$lat',
-        'lon': '$lng',
-        'format': 'json',
-        'lang': arabic ? 'ar' : 'en',
-        'apiKey': apiKey,
-      }));
+      final json = await _get(
+        Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+          'lat': '$lat',
+          'lon': '$lng',
+          'format': 'json',
+          'lang': arabic ? 'ar' : 'en',
+          'apiKey': apiKey,
+        }),
+      );
       final results = json['results'] as List? ?? const [];
       if (results.isEmpty) return null;
       final r = results.first as Map<String, dynamic>;
@@ -276,14 +328,16 @@ class PlacesService {
     final key = '${lat.toStringAsFixed(3)},${lng.toStringAsFixed(3)},$arabic';
     if (_cities.containsKey(key)) return _cities[key];
     try {
-      final json = await _get(Uri.https('api.geoapify.com', '/v2/places', {
-        'categories': 'populated_place',
-        'filter': 'circle:$lng,$lat,15000',
-        'bias': 'proximity:$lng,$lat',
-        'limit': '60',
-        'lang': arabic ? 'ar' : 'en',
-        'apiKey': apiKey,
-      }));
+      final json = await _get(
+        Uri.https('api.geoapify.com', '/v2/places', {
+          'categories': 'populated_place',
+          'filter': 'circle:$lng,$lat,15000',
+          'bias': 'proximity:$lng,$lat',
+          'limit': '60',
+          'lang': arabic ? 'ar' : 'en',
+          'apiKey': apiKey,
+        }),
+      );
       final found = <PopulatedPlace>[
         for (final f in json['features'] as List? ?? const [])
           ?PopulatedPlace.fromFeature(f as Map<String, dynamic>, lat, lng),
@@ -293,13 +347,15 @@ class PlacesService {
     } catch (_) {}
     // Fallback: the address lookup's own city field (never the governorate).
     try {
-      final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
-        'lat': '$lat',
-        'lon': '$lng',
-        'format': 'json',
-        'lang': arabic ? 'ar' : 'en',
-        'apiKey': apiKey,
-      }));
+      final json = await _get(
+        Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+          'lat': '$lat',
+          'lon': '$lng',
+          'format': 'json',
+          'lang': arabic ? 'ar' : 'en',
+          'apiKey': apiKey,
+        }),
+      );
       final results = json['results'] as List? ?? const [];
       if (results.isEmpty) return null;
       final r = results.first as Map<String, dynamic>;
@@ -316,12 +372,14 @@ class PlacesService {
     final key = '${lat.toStringAsFixed(1)},${lng.toStringAsFixed(1)}';
     if (_countries.containsKey(key)) return _countries[key];
     try {
-      final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
-        'lat': '$lat',
-        'lon': '$lng',
-        'format': 'json',
-        'apiKey': apiKey,
-      }));
+      final json = await _get(
+        Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
+          'lat': '$lat',
+          'lon': '$lng',
+          'format': 'json',
+          'apiKey': apiKey,
+        }),
+      );
       final results = json['results'] as List? ?? const [];
       final code = results.isEmpty ? null : (results.first as Map<String, dynamic>)['country_code'] as String?;
       return _countries[key] = code?.toLowerCase();
@@ -340,16 +398,18 @@ class PlacesService {
     Category? category,
     String? country,
   }) async {
-    final json = await _get(textUri(
-      query: query,
-      lat: lat,
-      lng: lng,
-      radiusMeters: radiusMeters,
-      arabic: arabic,
-      key: apiKey,
-      nearbyOnly: nearbyOnly,
-      country: country,
-    ));
+    final json = await _get(
+      textUri(
+        query: query,
+        lat: lat,
+        lng: lng,
+        radiusMeters: radiusMeters,
+        arabic: arabic,
+        key: apiKey,
+        nearbyOnly: nearbyOnly,
+        country: country,
+      ),
+    );
     final places = [
       for (final r in (json['results'] as List? ?? const []))
         Place.fromGeoapify(r as Map<String, dynamic>, category: category, fromLat: lat, fromLng: lng),
@@ -367,10 +427,14 @@ class PlacesService {
   /// Waits for every search; one failing does not hide the others' results.
   static Future<List<List<Place>>> _settle(List<Future<List<Place>>> searches) async {
     Object? error;
-    final results = await Future.wait(searches.map((f) => f.catchError((Object e) {
+    final results = await Future.wait(
+      searches.map(
+        (f) => f.catchError((Object e) {
           error ??= e;
           return <Place>[];
-        })));
+        }),
+      ),
+    );
     if (results.every((r) => r.isEmpty) && error != null) {
       throw error is PlacesApiException ? error! : PlacesApiException('$error');
     }
@@ -417,15 +481,14 @@ class PlacesService {
     required bool arabic,
     required String key,
     int limit = categoryLimit,
-  }) =>
-      Uri.https('api.geoapify.com', '/v2/places', {
-        'categories': categories.join(','),
-        'filter': 'circle:$lng,$lat,$radiusMeters',
-        'bias': 'proximity:$lng,$lat',
-        'limit': '$limit',
-        'lang': arabic ? 'ar' : 'en',
-        'apiKey': key,
-      });
+  }) => Uri.https('api.geoapify.com', '/v2/places', {
+    'categories': categories.join(','),
+    'filter': 'circle:$lng,$lat,$radiusMeters',
+    'bias': 'proximity:$lng,$lat',
+    'limit': '$limit',
+    'lang': arabic ? 'ar' : 'en',
+    'apiKey': key,
+  });
 
   static Uri textUri({
     required String query,
@@ -436,19 +499,18 @@ class PlacesService {
     required String key,
     bool nearbyOnly = true,
     String? country,
-  }) =>
-      Uri.https('api.geoapify.com', '/v1/geocode/search', {
-        'text': query,
-        if (nearbyOnly)
-          'filter': 'circle:$lng,$lat,$radiusMeters'
-        else if (country != null)
-          'filter': 'countrycode:$country',
-        'bias': 'proximity:$lng,$lat',
-        'limit': '20',
-        'lang': arabic ? 'ar' : 'en',
-        'format': 'json',
-        'apiKey': key,
-      });
+  }) => Uri.https('api.geoapify.com', '/v1/geocode/search', {
+    'text': query,
+    if (nearbyOnly)
+      'filter': 'circle:$lng,$lat,$radiusMeters'
+    else if (country != null)
+      'filter': 'countrycode:$country',
+    'bias': 'proximity:$lng,$lat',
+    'limit': '20',
+    'lang': arabic ? 'ar' : 'en',
+    'format': 'json',
+    'apiKey': key,
+  });
 
   Future<Map<String, dynamic>> _get(Uri uri) async {
     final key = uri.toString();
@@ -465,8 +527,7 @@ class PlacesService {
         ? const <String, dynamic>{}
         : jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     if (res.statusCode != 200) {
-      throw PlacesApiException(json['message'] as String? ?? 'HTTP ${res.statusCode}',
-          statusCode: res.statusCode);
+      throw PlacesApiException(json['message'] as String? ?? 'HTTP ${res.statusCode}', statusCode: res.statusCode);
     }
     _cache[key] = (DateTime.now(), json);
     return json;
@@ -511,9 +572,6 @@ String? placeLabel(List<PopulatedPlace> found) {
 
   final city = nearest({'city'}, 10) ?? nearest({'town'}, 8) ?? nearest({'village'}, 5);
   final area = nearest({'neighbourhood', 'suburb', 'quarter', 'town', 'village'}, 2);
-  final parts = <String>[
-    if (city != null) city.name,
-    if (area != null && area.name != city?.name) area.name,
-  ];
+  final parts = <String>[if (city != null) city.name, if (area != null && area.name != city?.name) area.name];
   return parts.isEmpty ? null : parts.join(' · ');
 }

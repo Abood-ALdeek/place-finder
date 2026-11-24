@@ -16,11 +16,24 @@ Future<Place?> findNearest(
   bool preferOpen = true,
   bool openOnly = false,
   int radiusMeters = 10000,
+  bool fast = false,
 }) async {
-  final results = await places.searchCategory(category,
-      lat: here.latitude, lng: here.longitude, radiusMeters: radiusMeters, arabic: arabic);
+  final results = await places.searchCategory(
+    category,
+    lat: here.latitude,
+    lng: here.longitude,
+    radiusMeters: radiusMeters,
+    arabic: arabic,
+  );
   // "Nearest" means the one reached first by road, not as the crow flies.
-  final timed = await places.withRoadTimes(results, lat: here.latitude, lng: here.longitude);
+  // Fast mode (emergencies): only the 12 closest, and never wait long.
+  final timed = await places.withRoadTimes(
+    results,
+    lat: here.latitude,
+    lng: here.longitude,
+    limit: fast ? 12 : PlacesService.roadLimit,
+    timeout: fast ? const Duration(seconds: 5) : const Duration(seconds: 15),
+  );
   return pickNearest(timed, preferOpen: preferOpen, openOnly: openOnly);
 }
 
