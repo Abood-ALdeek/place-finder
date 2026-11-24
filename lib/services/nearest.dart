@@ -29,7 +29,9 @@ Future<Place?> findNearest(
 Place? pickNearest(List<Place> results, {bool preferOpen = true, bool openOnly = false}) {
   if (results.isEmpty) return null;
   final sorted = [...results]..sort((a, b) => a.reachSeconds.compareTo(b.reachSeconds));
-  final open = sorted.where((p) => p.openNow == true).toList();
+  // Known-open first; otherwise places that are normally open at this hour.
+  final known = sorted.where((p) => p.openStatus == OpenStatus.open).toList();
+  final open = known.isNotEmpty ? known : sorted.where((p) => p.openStatus.maybeOpen).toList();
   if (openOnly && open.isNotEmpty) return open.first;
   if (preferOpen && open.isNotEmpty && open.first.reachSeconds < sorted.first.reachSeconds + 180) return open.first;
   return sorted.first;

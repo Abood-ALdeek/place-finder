@@ -9,6 +9,7 @@ import '../models/place.dart';
 import '../services/location_service.dart';
 import '../services/places_service.dart';
 import '../theme.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_map.dart';
 import '../widgets/category_icon.dart';
 import '../widgets/ui.dart';
@@ -51,7 +52,9 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
   /// Results after the filters and sort the user picked.
   List<Place> get _places {
     var list = _all;
-    if (_openOnly) list = list.where((p) => p.openNow == true).toList();
+    // Open now = open by its own hours, or probably open (usual hours for
+    // its kind) when it has none; closed places are hidden.
+    if (_openOnly) list = list.where((p) => p.openStatus.maybeOpen).toList();
     if (_phoneOnly) list = list.where((p) => p.phone != null).toList();
     if (_sortByName) {
       final ar = S.of(context).ar;
@@ -174,7 +177,7 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
     return Scaffold(
       body: Column(children: [
         _header(s),
-        Expanded(child: _showMap ? _mapBody(s) : _listBody(s)),
+        Expanded(child: _showMap ? _mapBody(s) : AppBackground(child: _listBody(s))),
       ]),
     );
   }

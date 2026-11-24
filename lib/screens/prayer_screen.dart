@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +30,12 @@ class _PrayerScreenState extends State<PrayerScreen> {
   StreamSubscription<CompassEvent>? _compass;
   double? _heading;
   bool _noCompass = false;
+  bool _needsCalibration = false;
+  bool _wasAligned = false;
+
+  // Smoothed heading kept as a unit vector so 359° → 0° does not jump.
+  double? _sx, _sy;
+  static const _smoothing = 0.18; // lower = steadier, higher = faster
 
   @override
   void initState() {
@@ -38,15 +45,38 @@ class _PrayerScreenState extends State<PrayerScreen> {
     if (events == null) {
       _noCompass = true;
     } else {
-      _compass = events.listen((e) {
-        if (!mounted) return;
-        setState(() {
-          _heading = e.heading;
-          _noCompass = e.heading == null;
-        });
-      });
+      _compass = events.listen(_onCompass);
     }
   }
+
+  void _onCompass(CompassEvent e) {
+    if (!mounted) return;
+    final raw = e.heading;
+    if (raw == null) {
+      setState(() => _noCompass = true);
+      return;
+    }
+    final rad = raw * math.pi / 180;
+    final x = math.cos(rad), y = math.sin(rad);
+    _sx = _sx == null ? x : _sx! + (x - _sx!) * _smoothing;
+    _sy = _sy == null ? y : _sy! + (y - _sy!) * _smoothing;
+    final smooth = (math.atan2(_sy!, _sx!) * 180 / math.pi + 360) % 360;
+
+    final here = userLocation.value;
+    final aligned = here != null && _offBy(PrayerService.qibla(here.latitude, here.longitude), smooth).abs() <= 3;
+    if (aligned && !_wasAligned) HapticFeedback.heavyImpact();
+    _wasAligned = aligned;
+
+    setState(() {
+      _heading = smooth;
+      _noCompass = false;
+      // Android reports 15/30/45° style accuracy; 30°+ means it needs a figure-8.
+      _needsCalibration = (e.accuracy ?? 0) >= 30;
+    });
+  }
+
+  /// Degrees to turn to face [qibla] from [heading]: + right, − left.
+  static double _offBy(double qibla, double heading) => ((qibla - heading + 540) % 360) - 180;
 
   @override
   void dispose() {
@@ -126,17 +156,41 @@ class _PrayerScreenState extends State<PrayerScreen> {
                 Text('${qibla.round()}°', style: const TextStyle(color: _green2, fontWeight: FontWeight.w800)),
               ]),
               const SizedBox(height: 14),
+              if (_needsCalibration && !_noCompass)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4E5),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.orange.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.all_inclusive_rounded, color: AppColors.orange),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(s.calibrateCompass, style: const TextStyle(fontSize: 13))),
+                  ]),
+                ),
               SizedBox.square(
-                dimension: 230,
-                child: CustomPaint(painter: _CompassPainter(heading: _heading ?? 0, qibla: qibla)),
+                dimension: 250,
+                child: CustomPaint(
+                  painter: _CompassPainter(heading: _heading ?? 0, qibla: qibla, aligned: _aligned(qibla)),
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
-                _noCompass ? s.noCompass : _aligned(qibla) ? s.facingQibla : s.turnToQibla,
+                _noCompass
+                    ? s.noCompass
+                    : _aligned(qibla)
+                        ? s.facingQibla
+                        : _heading == null
+                            ? s.turnToQibla
+                            : s.turnBy(_offBy(qibla, _heading!)),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: !_noCompass && _aligned(qibla) ? _green2 : AppColors.muted,
-                  fontWeight: FontWeight.w700,
+                  color: !_noCompass && _aligned(qibla) ? _green2 : AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
                 ),
               ),
             ]),
@@ -170,9 +224,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
 
   bool _aligned(double qibla) {
     final h = _heading;
-    if (h == null) return false;
-    final diff = ((qibla - h + 540) % 360) - 180;
-    return diff.abs() < 6;
+    return h != null && _offBy(qibla, h).abs() <= 3;
   }
 
   static String _countdown(Duration d) {
@@ -216,10 +268,11 @@ class _PrayerScreenState extends State<PrayerScreen> {
 /// Compass dial that turns with the phone; the gold needle points to the
 /// Kaaba.
 class _CompassPainter extends CustomPainter {
-  _CompassPainter({required this.heading, required this.qibla});
+  _CompassPainter({required this.heading, required this.qibla, this.aligned = false});
 
   final double heading;
   final double qibla;
+  final bool aligned;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -229,14 +282,14 @@ class _CompassPainter extends CustomPainter {
     canvas.translate(c.dx, c.dy);
     canvas.rotate(-heading * math.pi / 180);
 
-    canvas.drawCircle(Offset.zero, r, Paint()..color = const Color(0xFFF1F8F6));
+    canvas.drawCircle(Offset.zero, r, Paint()..color = aligned ? const Color(0xFFE0F2EF) : const Color(0xFFF1F8F6));
     canvas.drawCircle(
       Offset.zero,
-      r - 2,
+      r - 3,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = _green2.withValues(alpha: 0.4),
+        ..strokeWidth = aligned ? 6 : 3
+        ..color = aligned ? _green2 : _green2.withValues(alpha: 0.4),
     );
     for (var deg = 0; deg < 360; deg += 15) {
       final major = deg % 90 == 0;
@@ -270,9 +323,18 @@ class _CompassPainter extends CustomPainter {
     );
     canvas.drawRect(Rect.fromCenter(center: Offset(0, -r + 17), width: 20, height: 3), Paint()..color = _gold);
     canvas.restore();
+    // Fixed marker at the top: the direction the phone points. Line the gold
+    // needle up with it.
+    final top = Path()
+      ..moveTo(c.dx, c.dy - r - 2)
+      ..lineTo(c.dx - 9, c.dy - r - 16)
+      ..lineTo(c.dx + 9, c.dy - r - 16)
+      ..close();
+    canvas.drawPath(top, Paint()..color = aligned ? _green2 : const Color(0xFF424242));
     canvas.drawCircle(c, 8, Paint()..color = _green1);
   }
 
   @override
-  bool shouldRepaint(_CompassPainter old) => old.heading != heading || old.qibla != qibla;
+  bool shouldRepaint(_CompassPainter old) =>
+      old.heading != heading || old.qibla != qibla || old.aligned != aligned;
 }

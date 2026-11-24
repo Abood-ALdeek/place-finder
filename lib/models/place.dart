@@ -14,6 +14,25 @@ double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
   return 2 * r * math.asin(math.sqrt(a));
 }
 
+enum OpenStatus {
+  /// The place's own hours say it is open.
+  open,
+
+  /// The place's own hours say it is closed.
+  closed,
+
+  /// No hours, but this kind of place is normally open now.
+  likelyOpen,
+
+  /// No hours, and this kind of place is normally closed now.
+  likelyClosed,
+
+  /// Nothing to go on.
+  unknown;
+
+  bool get maybeOpen => this == open || this == likelyOpen;
+}
+
 /// A link that opens Google Maps with a pin at ([lat], [lng]) on any phone
 /// (the Google Maps app if installed, otherwise the browser).
 String googleMapsPin(double lat, double lng) =>
@@ -120,6 +139,19 @@ class Place {
 
   /// Open right now? Null when the hours are unknown or unreadable.
   bool? get openNow => openingHours == null ? null : isOpenAt(openingHours!, DateTime.now());
+
+  /// Open/closed from the place's own hours, or a guess from the usual hours
+  /// of its kind (e.g. banks Sun–Thu 8:30–15:00) when it has none.
+  OpenStatus get openStatus => statusAt(DateTime.now());
+
+  OpenStatus statusAt(DateTime time) {
+    final known = openingHours == null ? null : isOpenAt(openingHours!, time);
+    if (known != null) return known ? OpenStatus.open : OpenStatus.closed;
+    final usual = category?.typicalHours;
+    final guess = usual == null ? null : isOpenAt(usual, time);
+    if (guess == null) return OpenStatus.unknown;
+    return guess ? OpenStatus.likelyOpen : OpenStatus.likelyClosed;
+  }
 
   /// The same place shown under [c].
   Place withCategory(Category c) => Place(

@@ -162,6 +162,14 @@ class S {
   String get facingQibla => _t('You are facing the Qibla ✓', 'أنت باتجاه القبلة ✓');
   String get turnToQibla =>
       _t('Turn until the gold arrow points up', 'استدر حتى يشير السهم الذهبي إلى الأعلى');
+  /// "Turn 12° right" (+) / "Turn 12° left" (−).
+  String turnBy(double degrees) {
+    final d = degrees.abs().round();
+    return degrees > 0 ? _t('Turn $d° to the right ↻', 'استدر $d° إلى اليمين ↻') : _t('Turn $d° to the left ↺', 'استدر $d° إلى اليسار ↺');
+  }
+  String get calibrateCompass => _t(
+      'Compass not accurate: move your phone in a figure-8 a few times.',
+      'البوصلة غير دقيقة: حرّك هاتفك على شكل رقم 8 عدة مرات.');
   String get noCompass => _t('This phone has no compass. Use the angle shown.', 'لا توجد بوصلة في هذا الهاتف. استخدم الزاوية الظاهرة.');
   String get nearestMosques => _t('Nearest mosques', 'أقرب المساجد');
 
@@ -189,6 +197,9 @@ class S {
   String get sos => _t('SOS', 'طوارئ');
   String get whatsappGreeting => _t('Hello, I found you on Place Finder.', 'مرحباً، وجدتكم عبر تطبيق دليل الأماكن.');
   String get open24h => _t('24 hours', '24 ساعة');
+  String get likelyOpen => _t('Probably open', 'غالباً مفتوح');
+  String get likelyClosed => _t('Probably closed', 'غالباً مغلق');
+  String get usualHours => _t('Usual hours (estimate)', 'ساعات العمل المعتادة (تقديرية)');
   String get favorites => _t('Favorites', 'المفضلة');
   String get addFavorite => _t('Add to favorites', 'أضف إلى المفضلة');
   String get removeFavorite => _t('Remove from favorites', 'إزالة من المفضلة');

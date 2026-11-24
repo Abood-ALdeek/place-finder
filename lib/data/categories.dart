@@ -54,6 +54,11 @@ class Category {
   /// TomTom category name for this kind of place (their names are English).
   String get tomtomQuery => _tomtomNames[id] ?? queryEn;
 
+  /// Usual opening hours for this kind of place in Jordan (OpenStreetMap
+  /// format), used to guess "probably open" when a place has no hours.
+  /// Null when it varies too much to guess.
+  String? get typicalHours => _typicalHours[id];
+
   final String id;
   final String en;
   final String ar;
@@ -157,6 +162,71 @@ Category? categoryForGeo(List<String> placeCategories) {
   }
   return null;
 }
+
+/// Usual hours in Jordan. The weekend is Friday (and Saturday for banks,
+/// government and schools); "Su-Th" is the working week.
+const _typicalHours = {
+  'restaurant': 'Mo-Su 10:00-24:00',
+  'cafe': 'Mo-Su 08:00-01:00',
+  'roastery': 'Mo-Su 09:00-23:00',
+  'bakery': 'Mo-Su 06:00-23:00',
+  'sweets': 'Mo-Su 09:00-24:00',
+  'icecream': 'Mo-Su 11:00-01:00',
+  'butcher': 'Mo-Su 08:00-21:00',
+  'greengrocer': 'Mo-Su 07:00-22:00',
+  'supermarket': 'Mo-Su 07:00-24:00',
+  'mall': 'Mo-Su 10:00-23:00',
+  'clothes': 'Mo-Su 10:00-22:00',
+  'jewelry': 'Sa-Th 10:00-21:00',
+  'cosmetics': 'Mo-Su 10:00-22:00',
+  'electronics': 'Mo-Su 10:00-22:00',
+  'smoke': 'Mo-Su 09:00-01:00',
+  'books': 'Sa-Th 09:00-21:00',
+  'florist': 'Mo-Su 09:00-22:00',
+  'furniture': 'Sa-Th 10:00-21:00',
+  'hardware': 'Sa-Th 08:00-20:00',
+  'optician': 'Sa-Th 10:00-21:00',
+  'pets': 'Mo-Su 10:00-21:00',
+  'pharmacy': 'Mo-Su 08:00-23:00',
+  'hospital': '24/7',
+  'clinic': 'Sa-Th 09:00-21:00',
+  'dentist': 'Sa-Th 10:00-20:00',
+  'lab': 'Sa-Th 07:00-20:00',
+  'hotel': '24/7',
+  'bank': 'Su-Th 08:30-15:00',
+  'atm': '24/7',
+  'exchange': 'Sa-Th 09:00-20:00',
+  'flights': 'Sa-Th 09:00-18:00',
+  'tourist_office': 'Su-Th 08:00-16:00',
+  'attractions': 'Mo-Su 09:00-18:00',
+  'bus': 'Mo-Su 06:00-22:00',
+  'gym': 'Mo-Su 06:00-24:00',
+  'cinema': 'Mo-Su 12:00-24:00',
+  'kids': 'Mo-Su 10:00-23:00',
+  'park': '24/7',
+  'river': '24/7',
+  'sea': '24/7',
+  'school': 'Su-Th 07:00-14:00',
+  'university': 'Su-Th 08:00-17:00',
+  'library': 'Su-Th 09:00-17:00',
+  'ev_charging': '24/7',
+  'fuel': '24/7',
+  'car_repair': 'Sa-Th 08:00-18:00',
+  'car_dealer': 'Sa-Th 09:00-20:00',
+  'car_wash': 'Mo-Su 08:00-22:00',
+  'parking': '24/7',
+  'barber': 'Mo-Su 10:00-23:00',
+  'laundry': 'Sa-Th 08:00-21:00',
+  'factory': 'Su-Th 08:00-16:00',
+  'post': 'Su-Th 08:00-15:00',
+  'police': '24/7',
+  'fire': '24/7',
+  'government': 'Su-Th 08:00-15:00',
+  'embassy': 'Su-Th 09:00-15:00',
+  'mosque': '24/7',
+  'church': 'Mo-Su 08:00-20:00',
+  'toilets': '24/7',
+};
 
 /// TomTom POI category names where they differ from [Category.queryEn].
 const _tomtomNames = {

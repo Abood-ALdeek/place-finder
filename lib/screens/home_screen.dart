@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../main.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../widgets/app_background.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_menu.dart';
 import '../widgets/category_icon.dart';
@@ -118,7 +119,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     return Scaffold(
       drawer: const AppMenu(),
-      body: GestureDetector(
+      body: AppBackground(
+        child: GestureDetector(
         onTap: () => _searchFocus.unfocus(),
         child: CustomScrollView(slivers: [
           SliverToBoxAdapter(child: _header(s)),
@@ -151,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 96,
-                    mainAxisExtent: 104,
+                    mainAxisExtent: 118,
                     crossAxisSpacing: 4,
                     mainAxisSpacing: 4,
                   ),
@@ -166,6 +168,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ]),
+        ),
       ),
     );
   }
@@ -432,11 +435,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Column(children: [
                       Container(
-                        width: 50,
-                        height: 50,
+                        width: 52,
+                        height: 52,
                         decoration: BoxDecoration(
                           color: c.color.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
+                          border: Border.all(color: c.color.withValues(alpha: 0.45), width: 2),
                         ),
                         child: Center(
                           child: busy
@@ -590,9 +594,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onTap: onTap,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             leading: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(14)),
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: gradient,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 2))],
+              ),
               child: Center(child: icon),
             ),
             title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),

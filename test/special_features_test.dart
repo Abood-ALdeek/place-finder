@@ -114,6 +114,24 @@ void main() {
       expect(pickNearest([p('far', 3000), p('near', 400)], preferOpen: false)?.id, 'near');
     });
 
+    test('open-now guesses from usual hours when a place has none', () {
+      Place of(String cat, {String? hours}) =>
+          Place(id: cat, lat: 32, lng: 36, distance: 0, category: categoryById(cat), openingHours: hours);
+      final tuesdayNoon = DateTime(2026, 11, 24, 12); // Tuesday
+      final fridayNoon = DateTime(2026, 11, 27, 12); // Friday
+      final threeAm = DateTime(2026, 11, 24, 3);
+      expect(of('bank').statusAt(tuesdayNoon), OpenStatus.likelyOpen);
+      expect(of('bank').statusAt(fridayNoon), OpenStatus.likelyClosed); // weekend
+      expect(of('pharmacy').statusAt(threeAm), OpenStatus.likelyClosed);
+      expect(of('hospital').statusAt(threeAm), OpenStatus.likelyOpen);
+      expect(of('fuel').statusAt(threeAm), OpenStatus.likelyOpen);
+      // Real hours always win over the guess.
+      expect(of('pharmacy', hours: '24/7').statusAt(threeAm), OpenStatus.open);
+      expect(of('bank', hours: 'Su-Th 08:30-15:00').statusAt(fridayNoon), OpenStatus.closed);
+      // Kinds with no usual hours stay unknown.
+      expect(of('banquet').statusAt(tuesdayNoon), OpenStatus.unknown);
+    });
+
     test('24-hour places are recognised', () {
       expect(p('a', 1, hours: '24/7').isOpen24h, isTrue);
       expect(p('b', 1, hours: 'Mo-Su 00:00-24:00').isOpen24h, isTrue);

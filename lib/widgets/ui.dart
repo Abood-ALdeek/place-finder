@@ -20,16 +20,7 @@ class CategoryTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Column(children: [
-        Container(
-          width: 60,
-          height: 60,
-          decoration: BoxDecoration(
-            gradient: category.gradient,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: softShadow(category.color),
-          ),
-          child: Center(child: CategoryIcon(category, size: 30)),
-        ),
+        IconBadge(category: category, size: 62),
         const SizedBox(height: 8),
         Text(
           category.label(s.ar),
@@ -39,6 +30,63 @@ class CategoryTile extends StatelessWidget {
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink, height: 1.2),
         ),
       ]),
+    );
+  }
+}
+
+/// A category icon as a framed tile: colour gradient, white inner border, a
+/// thin outer ring in the category colour, and a soft light reflection on top.
+class IconBadge extends StatelessWidget {
+  const IconBadge({super.key, required this.category, this.size = 62});
+
+  final Category? category;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = category?.color ?? AppColors.violet;
+    final radius = size * 0.32;
+    return Container(
+      width: size + 8,
+      height: size + 8,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius + 4),
+        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
+        boxShadow: [
+          BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: category?.gradient ?? AppColors.brandGradient,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: Colors.white, width: 2.5),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius - 2.5),
+          child: Stack(fit: StackFit.expand, children: [
+            // Light reflection across the top half.
+            Align(
+              alignment: Alignment.topCenter,
+              child: FractionallySizedBox(
+                heightFactor: 0.5,
+                widthFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.white.withValues(alpha: 0.35), Colors.white.withValues(alpha: 0)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Center(child: CategoryIcon(category, size: size * 0.46)),
+          ]),
+        ),
+      ),
     );
   }
 }
@@ -76,6 +124,7 @@ class PopularCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5),
                 ),
                 child: CategoryIcon(category, size: 24),
               ),
@@ -131,6 +180,44 @@ class Badge24h extends StatelessWidget {
         const Icon(Icons.schedule_rounded, size: 12, color: color),
         const SizedBox(width: 3),
         Text(S.of(context).open24h, style: const TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+      ]),
+    );
+  }
+}
+
+/// Open / probably open / probably closed / closed pill. Guesses (no real
+/// hours) use a lighter, outlined style so they read as estimates.
+class StatusBadge extends StatelessWidget {
+  const StatusBadge({super.key, required this.status});
+
+  final OpenStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final (label, color, guess) = switch (status) {
+      OpenStatus.open => (s.open, AppColors.openGreen, false),
+      OpenStatus.closed => (s.closed, AppColors.closedRed, false),
+      OpenStatus.likelyOpen => (s.likelyOpen, AppColors.openGreen, true),
+      OpenStatus.likelyClosed => (s.likelyClosed, AppColors.muted, true),
+      OpenStatus.unknown => ('', AppColors.muted, true),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: guess ? Colors.transparent : color.withValues(alpha: 0.12),
+        border: guess ? Border.all(color: color.withValues(alpha: 0.5)) : null,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: color, fontWeight: guess ? FontWeight.w600 : FontWeight.w700, fontSize: 12)),
+        ),
       ]),
     );
   }
@@ -299,9 +386,9 @@ class PlaceCard extends StatelessWidget {
                       if (place.isOpen24h) ...[
                         const SizedBox(width: 6),
                         const Badge24h(),
-                      ] else if (place.openNow != null) ...[
+                      ] else if (place.openStatus != OpenStatus.unknown) ...[
                         const SizedBox(width: 6),
-                        OpenBadge(open: place.openNow!),
+                        Flexible(child: StatusBadge(status: place.openStatus)),
                       ],
                     ]),
                   ],

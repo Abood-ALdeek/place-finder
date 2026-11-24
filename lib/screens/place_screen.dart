@@ -203,7 +203,10 @@ class _PlaceScreenState extends State<PlaceScreen> {
                                 style: const TextStyle(
                                     color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
-                        if (p.openNow != null) OpenBadge(open: p.openNow!),
+                        if (p.isOpen24h)
+                          const Badge24h()
+                        else if (p.openStatus != OpenStatus.unknown)
+                          StatusBadge(status: p.openStatus),
                         Text(s.reach(p),
                             style: const TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800)),
                       ]),
@@ -268,7 +271,10 @@ class _PlaceScreenState extends State<PlaceScreen> {
                       child: _infoRow(Icons.phone_rounded, s.phone, p.phone!, link: true),
                     ),
                   if (p.openingHours != null)
-                    _infoRow(Icons.schedule_rounded, s.hours, describeHours(p.openingHours!, arabic: s.ar).join('\n')),
+                    _infoRow(Icons.schedule_rounded, s.hours, describeHours(p.openingHours!, arabic: s.ar).join('\n'))
+                  else if (p.category?.typicalHours != null)
+                    _infoRow(Icons.schedule_rounded, s.usualHours,
+                        describeHours(p.category!.typicalHours!, arabic: s.ar).join('\n')),
                   if (p.website != null) _infoRow(Icons.language_rounded, s.website, p.website!),
                   _infoRow(Icons.near_me_rounded, s.distanceLabel, s.distance(p.distance)),
                 ]),

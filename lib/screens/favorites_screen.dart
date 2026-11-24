@@ -4,6 +4,7 @@ import '../l10n/strings.dart';
 import '../main.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
+import '../widgets/app_background.dart';
 import '../widgets/ui.dart';
 import 'place_screen.dart';
 
@@ -41,7 +42,7 @@ class FavoritesScreen extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: ListenableBuilder(
+          child: AppBackground(child: ListenableBuilder(
             listenable: settings,
             builder: (context, _) {
               final me = userLocation.value;
@@ -83,7 +84,7 @@ class FavoritesScreen extends StatelessWidget {
                 ),
               );
             },
-          ),
+          )),
         ),
       ]),
     );
