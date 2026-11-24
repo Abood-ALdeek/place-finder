@@ -29,6 +29,11 @@ void main() {
     });
   });
 
+  test('shared locations are Google Maps links with the exact spot', () {
+    expect(googleMapsPin(32.0728, 36.088),
+        'https://www.google.com/maps/search/?api=1&query=32.072800,36.088000');
+  });
+
   group('voice and word search', () {
     test('spoken requests are reduced to what is wanted', () {
       expect(cleanVoiceQuery('وين أقرب صيدلية؟'), 'صيدلية');

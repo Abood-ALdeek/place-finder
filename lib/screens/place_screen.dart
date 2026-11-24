@@ -45,7 +45,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
       if (p.subtitle(s.ar).isNotEmpty) p.subtitle(s.ar),
       if (p.address != null) '📍 ${p.address}',
       if (p.phone != null) '📞 ${p.phone}',
-      'https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=18/${p.lat}/${p.lng}',
+      googleMapsPin(p.lat, p.lng),
       '— ${s.appTitle}',
     ].join('\n');
     // iPads show the share sheet as a popover and need to know where from.

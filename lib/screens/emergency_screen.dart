@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/categories.dart';
 import '../l10n/strings.dart';
 import '../main.dart';
+import '../models/place.dart' show googleMapsPin;
 import '../services/location_service.dart';
 import '../services/nearest.dart';
 import '../services/places_service.dart' show PlacesApiException;
@@ -52,8 +53,9 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
     });
   }
 
-  String _mapLink(double lat, double lng) =>
-      'https://www.openstreetmap.org/?mlat=$lat&mlon=$lng#map=18/$lat/$lng';
+  /// Google Maps link: on the receiver's phone it opens in the Google Maps
+  /// app (or the browser) with a pin on this exact spot.
+  String _mapLink(double lat, double lng) => googleMapsPin(lat, lng);
 
   String _helpMessage(S s) {
     final here = userLocation.value;

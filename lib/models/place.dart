@@ -14,6 +14,11 @@ double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
   return 2 * r * math.asin(math.sqrt(a));
 }
 
+/// A link that opens Google Maps with a pin at ([lat], [lng]) on any phone
+/// (the Google Maps app if installed, otherwise the browser).
+String googleMapsPin(double lat, double lng) =>
+    'https://www.google.com/maps/search/?api=1&query=${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}';
+
 /// Mobile-number prefixes (country code + mobile start) for the region.
 const _mobilePrefixes = [
   '9627', // Jordan 07x
