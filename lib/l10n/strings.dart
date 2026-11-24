@@ -250,6 +250,7 @@ class S {
   String get weatherSource => _t('Live forecast for your exact location · Open-Meteo',
       'توقعات مباشرة لموقعك بالضبط · Open-Meteo');
   String updatedAt(DateTime t) => _t('Updated ${clock(t)}', 'آخر تحديث ${clock(t)}');
+  String get tapSkyHint => _t('Tap the sky, an hour or a day for details', 'اضغط على السماء أو أي ساعة أو يوم للتفاصيل');
   String get gpsFixing => _t('GPS…', 'تحديد دقيق…');
   String gpsAccuracy(double m) => m.isInfinite ? _t('GPS', 'GPS') : _t('GPS ±${m.round()} m', 'دقة ±${m.round()} م');
   String kmh(double v) => _t('${v.round()} km/h', '${v.round()} كم/س');

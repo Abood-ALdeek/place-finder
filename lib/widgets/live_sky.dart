@@ -39,25 +39,23 @@ class _LiveSkyState extends State<LiveSky> with SingleTickerProviderStateMixin {
       duration: const Duration(milliseconds: 700),
       builder: (context, fade, child) => DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: widget.colors,
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: LinearGradient(colors: widget.colors, begin: Alignment.topCenter, end: Alignment.bottomCenter),
         ),
-        child: Stack(children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: fade,
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: SkyPainter(_clock, sky: widget.sky, day: widget.day),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Opacity(
+                opacity: fade,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: SkyPainter(_clock, sky: widget.sky, day: widget.day),
+                  ),
                 ),
               ),
             ),
-          ),
-          child!,
-        ]),
+            child!,
+          ],
+        ),
       ),
       child: widget.child,
     );
@@ -84,13 +82,10 @@ class SkyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = sky;
     if (s == null) return;
+    // The sun / moon itself is drawn by the weather screen behind its big
+    // icon (so it never sits on the title); the sky only adds stars.
     final cloudy = s != Sky.clear;
-    if (!day) {
-      _drawStars(canvas, size, dim: cloudy ? 0.35 : 1);
-      if (s == Sky.clear || s == Sky.partly) _drawMoon(canvas, size);
-    } else if (s == Sky.clear || s == Sky.partly) {
-      _drawSun(canvas, size);
-    }
+    if (!day) _drawStars(canvas, size, dim: cloudy ? 0.35 : 1);
     switch (s) {
       case Sky.clear:
         break;
@@ -114,53 +109,6 @@ class SkyPainter extends CustomPainter {
         _drawRain(canvas, size, amount: 1, speed: 1.4);
         _drawLightning(canvas, size);
     }
-  }
-
-  void _drawSun(Canvas canvas, Size size) {
-    final c = Offset(size.width * 0.82, size.height * 0.09);
-    final pulse = 1 + 0.06 * math.sin(_sec * 2 * math.pi / 5);
-    // Wide warm glow.
-    canvas.drawCircle(
-      c,
-      size.width * 0.75,
-      Paint()
-        ..shader = RadialGradient(colors: [
-          const Color(0xFFFFF3C4).withValues(alpha: 0.55),
-          const Color(0xFFFFD54F).withValues(alpha: 0.18),
-          const Color(0x00FFD54F),
-        ], stops: const [0, 0.35, 1])
-            .createShader(Rect.fromCircle(center: c, radius: size.width * 0.75)),
-    );
-    // Slowly turning rays.
-    final rays = Paint()..color = Colors.white.withValues(alpha: 0.10);
-    final turn = _sec * 2 * math.pi / 40;
-    for (var i = 0; i < 12; i++) {
-      final a = turn + i * math.pi / 6;
-      final path = Path()
-        ..moveTo(c.dx, c.dy)
-        ..lineTo(c.dx + math.cos(a - 0.07) * size.width, c.dy + math.sin(a - 0.07) * size.width)
-        ..lineTo(c.dx + math.cos(a + 0.07) * size.width, c.dy + math.sin(a + 0.07) * size.width)
-        ..close();
-      canvas.drawPath(path, rays);
-    }
-    canvas.drawCircle(c, 46 * pulse, Paint()..color = const Color(0xFFFFF8E1).withValues(alpha: 0.9));
-    canvas.drawCircle(c, 38, Paint()..color = const Color(0xFFFFE082));
-  }
-
-  void _drawMoon(Canvas canvas, Size size) {
-    final c = Offset(size.width * 0.82, size.height * 0.10);
-    canvas.drawCircle(
-      c,
-      150,
-      Paint()
-        ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: 0.22), Colors.white.withValues(alpha: 0)])
-            .createShader(Rect.fromCircle(center: c, radius: 150)),
-    );
-    // Crescent: a bright disc with a sky-coloured bite.
-    canvas.saveLayer(Rect.fromCircle(center: c, radius: 40), Paint());
-    canvas.drawCircle(c, 32, Paint()..color = const Color(0xFFFFF6D5));
-    canvas.drawCircle(c + const Offset(-14, -8), 28, Paint()..blendMode = BlendMode.clear);
-    canvas.restore();
   }
 
   void _drawStars(Canvas canvas, Size size, {required double dim}) {
