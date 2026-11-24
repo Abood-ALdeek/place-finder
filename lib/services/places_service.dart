@@ -114,8 +114,16 @@ class PlacesService {
                 ]),
       ],
     ];
-    return _merge(await _settle(searches));
+    final merged = _merge(await _settle(searches));
+    if (category.excludeWords.isEmpty) return merged;
+    // e.g. drop "عيادة …" from hospitals and "مستشفى …" from clinics.
+    return merged.where((p) => !_nameHasAnyOf(p, category.excludeWords)).toList();
   }
+
+  /// True when the name holds one of [phrases]; a phrase of several words
+  /// matches when every word appears ("مجمع طبي" matches "مجمع الهلال الطبي").
+  static bool _nameHasAnyOf(Place p, List<String> phrases) =>
+      phrases.any((phrase) => nameHasAllWords(p, queryWords(phrase)));
 
   /// Search for a specific place or anything by words ("معاذ مول",
   /// "مستشفى الأمير فيصل", "كنافة"). Looks nearby first, then further away
@@ -181,6 +189,60 @@ class PlacesService {
     final name = [p.nameAr, p.nameEn].whereType<String>().map(normalizeText).join(' ');
     final compact = name.replaceAll(' ', '');
     return words.every((w) => name.contains(w) || compact.contains(w));
+  }
+
+  static const roadLimit = 40;
+  final _roadCache = <String, (int, int)>{};
+
+  /// Adds real driving distance and time (Geoapify Route Matrix) to the
+  /// [roadLimit] places nearest in a straight line, and returns the list
+  /// sorted by who is reached first. If the service fails, the places come
+  /// back unchanged.
+  Future<List<Place>> withRoadTimes(List<Place> places, {required double lat, required double lng}) async {
+    if (places.isEmpty) return places;
+    final byStraight = [...places]..sort((a, b) => a.distance.compareTo(b.distance));
+    final targets = byStraight.take(roadLimit).toList();
+    String key(Place p) => '${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}>${p.id}';
+    final missing = targets.where((p) => !_roadCache.containsKey(key(p))).toList();
+
+    if (missing.isNotEmpty) {
+      try {
+        final res = await _client
+            .post(
+              Uri.https('api.geoapify.com', '/v1/routematrix', {'apiKey': apiKey}),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'mode': 'drive',
+                'sources': [
+                  {'location': [lng, lat]},
+                ],
+                'targets': [
+                  for (final p in missing) {'location': [p.lng, p.lat]},
+                ],
+              }),
+            )
+            .timeout(const Duration(seconds: 15));
+        if (res.statusCode == 200) {
+          final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+          final row = ((json['sources_to_targets'] as List?)?.first as List?) ?? const [];
+          for (final cell in row) {
+            final c = cell as Map<String, dynamic>;
+            final i = (c['target_index'] as num?)?.toInt();
+            final m = (c['distance'] as num?)?.round();
+            final s = (c['time'] as num?)?.round();
+            if (i != null && m != null && s != null && i < missing.length) _roadCache[key(missing[i])] = (m, s);
+          }
+        }
+      } catch (_) {
+        // Keep straight-line distances.
+      }
+    }
+
+    final out = [
+      for (final p in places)
+        if (_roadCache[key(p)] case (final m, final s)) p.withRoad(m, s) else p,
+    ]..sort((a, b) => a.reachSeconds.compareTo(b.reachSeconds));
+    return out;
   }
 
   /// Street address at a point ("شارع الملك عبدالله، الزرقاء"), for the

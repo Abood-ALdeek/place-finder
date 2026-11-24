@@ -58,7 +58,31 @@ class Place {
     this.phone,
     this.website,
     this.openingHours,
+    this.roadMeters,
+    this.roadSeconds,
   });
+
+  /// Driving distance and time from the user by road, when known.
+  final int? roadMeters;
+  final int? roadSeconds;
+
+  /// The same place with its driving distance and time.
+  Place withRoad(int meters, int seconds) => Place(
+        id: id,
+        lat: lat,
+        lng: lng,
+        distance: distance,
+        nameAr: nameAr,
+        nameEn: nameEn,
+        category: category,
+        categories: categories,
+        address: address,
+        phone: phone,
+        website: website,
+        openingHours: openingHours,
+        roadMeters: meters,
+        roadSeconds: seconds,
+      );
 
   final String id;
   final double lat;
@@ -106,7 +130,14 @@ class Place {
         phone: phone,
         website: website,
         openingHours: openingHours,
+        roadMeters: roadMeters,
+        roadSeconds: roadSeconds,
       );
+
+  /// For sorting by "who do I reach first": road time when known, otherwise
+  /// an estimate from the straight-line distance (city driving ≈ 25 km/h
+  /// along a road ~1.4× longer than the straight line).
+  double get reachSeconds => roadSeconds?.toDouble() ?? distance * 1.4 / (25 / 3.6);
 
   /// This place with gaps (phone, website, hours, address) filled from
   /// [other], a record of the same place from another source.

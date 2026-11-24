@@ -204,7 +204,7 @@ class _PlaceScreenState extends State<PlaceScreen> {
                                     color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
                           ),
                         if (p.openNow != null) OpenBadge(open: p.openNow!),
-                        Text(s.distance(p.distance),
+                        Text(s.reach(p),
                             style: const TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800)),
                       ]),
                     ]),

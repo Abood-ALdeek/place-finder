@@ -19,14 +19,18 @@ Future<Place?> findNearest(
 }) async {
   final results = await places.searchCategory(category,
       lat: here.latitude, lng: here.longitude, radiusMeters: radiusMeters, arabic: arabic);
-  return pickNearest(results, preferOpen: preferOpen, openOnly: openOnly);
+  // "Nearest" means the one reached first by road, not as the crow flies.
+  final timed = await places.withRoadTimes(results, lat: here.latitude, lng: here.longitude);
+  return pickNearest(timed, preferOpen: preferOpen, openOnly: openOnly);
 }
 
+/// Picks by time to reach (road time when known). An open place wins if it
+/// takes at most 3 extra minutes to reach.
 Place? pickNearest(List<Place> results, {bool preferOpen = true, bool openOnly = false}) {
   if (results.isEmpty) return null;
-  final sorted = [...results]..sort((a, b) => a.distance.compareTo(b.distance));
+  final sorted = [...results]..sort((a, b) => a.reachSeconds.compareTo(b.reachSeconds));
   final open = sorted.where((p) => p.openNow == true).toList();
   if (openOnly && open.isNotEmpty) return open.first;
-  if (preferOpen && open.isNotEmpty && open.first.distance < sorted.first.distance + 1500) return open.first;
+  if (preferOpen && open.isNotEmpty && open.first.reachSeconds < sorted.first.reachSeconds + 180) return open.first;
   return sorted.first;
 }

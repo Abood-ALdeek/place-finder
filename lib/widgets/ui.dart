@@ -284,9 +284,10 @@ class PlaceCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.near_me_rounded, size: 13, color: AppColors.violet),
+                            Icon(place.roadSeconds != null ? Icons.directions_car_rounded : Icons.near_me_rounded,
+                                size: 13, color: AppColors.violet),
                             const SizedBox(width: 3),
-                            Text(s.distance(place.distance),
+                            Text(s.reach(place),
                                 style: const TextStyle(
                                     fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.violet)),
                           ]),

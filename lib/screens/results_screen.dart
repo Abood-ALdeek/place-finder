@@ -56,6 +56,9 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
     if (_sortByName) {
       final ar = S.of(context).ar;
       list = [...list]..sort((a, b) => a.title(ar).compareTo(b.title(ar)));
+    } else if (_exact) {
+      // Nearest = reached first by road (straight-line estimate until known).
+      list = [...list]..sort((a, b) => a.reachSeconds.compareTo(b.reachSeconds));
     }
     return list;
   }
@@ -131,6 +134,10 @@ class _ResultsScreenState extends State<ResultsScreen> with WidgetsBindingObserv
         _selected = 0;
       });
       _fitMap();
+      // Then sort by real driving time (who is reached first), quietly.
+      final timed = await services.places.withRoadTimes(places, lat: here.latitude, lng: here.longitude);
+      if (!mounted || id != _requestId) return;
+      setState(() => _all = timed);
     } on PlacesApiException catch (e) {
       if (!mounted || id != _requestId) return;
       setState(() {

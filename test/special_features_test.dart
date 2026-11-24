@@ -78,6 +78,16 @@ void main() {
       expect(best?.id, 'open');
     });
 
+    test('hospitals and clinics are separate', () {
+      final hospital = categoryById('hospital')!;
+      final clinic = categoryById('clinic')!;
+      expect(hospital.excludeWords, contains('عياده'));
+      expect(clinic.excludeWords, contains('مستشفى'));
+      expect(categoryForWord('عيادة')?.id, 'clinic');
+      expect(categoryForWord('مستشفى')?.id, 'hospital');
+      expect(categoryForTomTom(['doctor'])?.id, 'clinic');
+    });
+
     test('a far open place does not beat a much nearer one', () {
       final best = pickNearest([p('near', 200), p('open far', 5000, hours: '24/7')]);
       expect(best?.id, 'near');
@@ -86,6 +96,17 @@ void main() {
     test('open-only picks an open place when there is one', () {
       final best = pickNearest([p('near', 200), p('open far', 5000, hours: '24/7')], openOnly: true);
       expect(best?.id, 'open far');
+    });
+
+    test('road time decides who is nearest, not the straight line', () {
+      // A is closer as the crow flies but 9 minutes by road; B is 4 minutes.
+      final a = p('A', 1000).withRoad(4500, 540);
+      final b = p('B', 1600).withRoad(2000, 240);
+      expect(pickNearest([a, b], preferOpen: false)?.id, 'B');
+    });
+
+    test('without road data the straight line still works', () {
+      expect(pickNearest([p('far', 3000), p('near', 400)], preferOpen: false)?.id, 'near');
     });
 
     test('24-hour places are recognised', () {

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../models/place.dart';
 import '../services/prayer_service.dart' show PrayerSlot;
 
 /// All user-facing text, in English and Arabic.
@@ -227,6 +228,14 @@ class S {
     final km = meters / 1000;
     final text = km < 10 ? km.toStringAsFixed(1) : km.round().toString();
     return _t('$text km', '$text كم');
+  }
+
+  /// "6 min · 4.1 km" by road when known, else the straight-line distance.
+  String reach(Place p) {
+    final m = p.roadMeters, sec = p.roadSeconds;
+    if (m == null || sec == null) return distance(p.distance);
+    final mins = (sec / 60).ceil().clamp(1, 9999);
+    return _t('$mins min · ${distance(m.toDouble())}', '$mins د · ${distance(m.toDouble())}');
   }
 
   String duration(Duration d) {

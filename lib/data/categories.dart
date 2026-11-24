@@ -38,7 +38,12 @@ class Category {
     this.keywords = const [],
     this.extraGeo = const [],
     this.nameWords = const [],
+    this.excludeWords = const [],
   });
+
+  /// Places whose name contains one of these are not this kind of place
+  /// (e.g. a "عيادة" is a clinic, not a hospital), whatever the source says.
+  final List<String> excludeWords;
 
   /// More Geoapify categories whose results count only when their name
   /// contains one of [nameWords]. In Jordan many big supermarkets are called
@@ -176,6 +181,7 @@ const _tomtomNames = {
   'toilets': 'public toilet',
   'lab': 'medical laboratory',
   'hospital': 'hospital',
+  'clinic': 'doctor',
   'exchange': 'currency exchange',
   'greengrocer': 'fruit & vegetables',
   'sweets': 'pastry & sweets',
@@ -188,7 +194,7 @@ const _tomtomNames = {
 Category? categoryForTomTom(List<String> codes) {
   const map = {
     'pharmacy': 'pharmacy', 'hospital_polyclinic': 'hospital', 'hospital': 'hospital',
-    'doctor': 'hospital', 'dentist': 'dentist', 'restaurant': 'restaurant', 'cafe_pub': 'cafe',
+    'doctor': 'clinic', 'dentist': 'dentist', 'restaurant': 'restaurant', 'cafe_pub': 'cafe',
     'shopping_center': 'mall', 'market': 'supermarket', 'shop': 'supermarket', 'hotel_motel': 'hotel',
     'bank': 'bank', 'atm': 'atm', 'petrol_station': 'fuel', 'electric_vehicle_station': 'ev_charging', 'place_of_worship': 'mosque',
     'school': 'school', 'college_university': 'university', 'police_station': 'police',
@@ -295,11 +301,23 @@ const categories = <Category>[
       keywords: ['drugstore', 'medicine', 'دواء', 'صيدلية'],
       extraGeo: ['commercial.health_and_beauty', 'healthcare'],
       nameWords: ['صيدلية', 'صيدليه', 'pharmacy', 'pharma']),
-  Category('hospital', 'Hospitals & Clinics', 'مستشفيات وعيادات', Icons.local_hospital_rounded, Color(0xFFE53935), Section.health,
-      geo: ['healthcare.hospital', 'healthcare.clinic_or_praxis'], queryEn: 'hospital', queryAr: 'مستشفى',
-      keywords: ['clinic', 'doctor', 'emergency', 'طبيب', 'طوارئ', 'مستشفى', 'عيادة'],
+  Category('hospital', 'Hospitals', 'مستشفيات', Icons.local_hospital_rounded, Color(0xFFE53935), Section.health,
+      geo: ['healthcare.hospital'], queryEn: 'hospital', queryAr: 'مستشفى',
+      keywords: ['hospital', 'emergency', 'طوارئ', 'مستشفى', 'مستشفي', 'اسعاف'],
       extraGeo: ['healthcare', 'building.healthcare'],
-      nameWords: ['مستشفى', 'مستشفي', 'hospital', 'مركز طبي', 'medical center', 'مجمع طبي']),
+      nameWords: ['مستشفى', 'مستشفي', 'hospital'],
+      excludeWords: [
+        'عياده', 'عيادات', 'clinic', 'مختبر', 'مختبرات', 'laboratory', 'مجمع طبي', 'مركز طبي',
+        'مركز صحي', 'medical center', 'اسنان', 'dental', 'صيدليه', 'pharmacy', 'بيطري',
+      ]),
+  Category('clinic', 'Clinics & Medical Centers', 'عيادات ومراكز طبية', Icons.medical_information_rounded, Color(0xFFEF6C00), Section.health,
+      geo: ['healthcare.clinic_or_praxis'], queryEn: 'clinic', queryAr: 'عيادة',
+      keywords: ['clinic', 'doctor', 'medical center', 'طبيب', 'دكتور', 'عيادة', 'عيادات', 'مركز طبي', 'مجمع طبي', 'مركز صحي'],
+      extraGeo: ['healthcare', 'building.healthcare'],
+      nameWords: ['عياده', 'عيادات', 'clinic', 'مركز طبي', 'مجمع طبي', 'مركز صحي', 'medical center', 'دكتور', 'د.'],
+      excludeWords: [
+        'مستشفى', 'مستشفي', 'hospital', 'صيدليه', 'pharmacy', 'بيطري', 'مختبر', 'مختبرات', 'laboratory',
+      ]),
   Category('dentist', 'Dentists', 'أطباء أسنان', Icons.medical_services_rounded, Color(0xFF29B6F6), Section.health,
       geo: ['healthcare.dentist'], queryEn: 'dentist', queryAr: 'طبيب أسنان',
       keywords: ['teeth', 'dental', 'أسنان']),
