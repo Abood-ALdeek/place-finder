@@ -168,6 +168,7 @@ const _tomtomNames = {
   'gym': 'fitness club & center',
   'kids': 'amusement park',
   'fuel': 'petrol station',
+  'ev_charging': 'electric vehicle station',
   'car_repair': 'repair facility',
   'car_dealer': 'car dealer',
   'barber': 'hairdresser',
@@ -189,7 +190,7 @@ Category? categoryForTomTom(List<String> codes) {
     'pharmacy': 'pharmacy', 'hospital_polyclinic': 'hospital', 'hospital': 'hospital',
     'doctor': 'hospital', 'dentist': 'dentist', 'restaurant': 'restaurant', 'cafe_pub': 'cafe',
     'shopping_center': 'mall', 'market': 'supermarket', 'shop': 'supermarket', 'hotel_motel': 'hotel',
-    'bank': 'bank', 'atm': 'atm', 'petrol_station': 'fuel', 'place_of_worship': 'mosque',
+    'bank': 'bank', 'atm': 'atm', 'petrol_station': 'fuel', 'electric_vehicle_station': 'ev_charging', 'place_of_worship': 'mosque',
     'school': 'school', 'college_university': 'university', 'police_station': 'police',
     'parking_garage': 'parking', 'open_parking_area': 'parking', 'cinema': 'cinema',
     'park_recreation_area': 'park', 'beach': 'sea', 'stadium': 'stadium', 'post_office': 'post',
@@ -379,6 +380,9 @@ const categories = <Category>[
       keywords: ['مكتبة عامة']),
 
   // Cars
+  Category('ev_charging', 'EV Charging', 'شواحن سيارات كهربائية', Icons.ev_station_rounded, Color(0xFF00BFA5), Section.cars,
+      geo: ['service.vehicle.charging_station'], queryEn: 'EV charging station', queryAr: 'شاحن سيارات كهربائية',
+      keywords: ['ev', 'electric', 'charger', 'charging', 'tesla', 'شاحن', 'شحن', 'شواحن', 'كهربائية', 'كهربائيه', 'سيارة كهربائية']),
   Category('fuel', 'Gas Stations', 'محطات وقود', Icons.local_gas_station_rounded, Color(0xFFE65100), Section.cars,
       geo: ['service.vehicle.fuel'], queryEn: 'gas station', queryAr: 'محطة وقود',
       keywords: ['petrol', 'gas', 'بنزين', 'محطة']),

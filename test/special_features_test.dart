@@ -42,6 +42,9 @@ void main() {
       expect(categoryForWord('بنزين')?.id, 'fuel');
       expect(categoryForWord('مستشفى')?.id, 'hospital');
       expect(categoryForWord('سامح مول'), isNull); // a name, not a category
+      expect(categoryForWord('شاحن')?.id, 'ev_charging');
+      expect(categoryForWord('tesla')?.id, 'ev_charging');
+      expect(categoryForTomTom(['electric_vehicle_station'])?.id, 'ev_charging');
     });
   });
 

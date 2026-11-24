@@ -164,6 +164,7 @@ class PlacesService {
   /// Words too general to identify a kind of place on their own.
   static const _genericWords = {
     'محل', 'مكتب', 'مركز', 'مؤسسه', 'شركه', 'shop', 'store', 'office', 'center', 'centre', 'and',
+    'سيارات', 'سياره', 'محطه', 'car', 'cars', 'vehicle', 'station',
   };
 
   /// For category word searches: the name holds at least one specific word
