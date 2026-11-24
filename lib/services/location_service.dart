@@ -80,6 +80,27 @@ class LocationService {
     } catch (_) {}
   }
 
+  /// A fresh, precise GPS fix (never an old remembered one): listens for up
+  /// to [wait] and keeps the most accurate reading, stopping early once it
+  /// is within 25 m. Returns the point and its accuracy in metres.
+  Future<(LatLng, double)?> precise({Duration wait = const Duration(seconds: 12)}) async {
+    final r = await locate();
+    if (r.point == null) return null;
+    Position? best;
+    try {
+      await for (final pos in Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.best, distanceFilter: 0),
+      ).timeout(wait, onTimeout: (sink) => sink.close())) {
+        if (best == null || pos.accuracy < best.accuracy) best = pos;
+        if (pos.accuracy <= 25) break;
+      }
+    } catch (_) {}
+    if (best == null) return (r.point!, double.infinity);
+    final point = LatLng(best.latitude, best.longitude);
+    userLocation.value = point;
+    return (point, best.accuracy);
+  }
+
   /// Live position updates while guiding the user.
   Stream<Position> track() => Geolocator.getPositionStream(
         locationSettings: const LocationSettings(

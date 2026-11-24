@@ -267,11 +267,31 @@ class PlacesService {
 
   final _cities = <String, String?>{};
 
-  /// City (or town / village) at a point, e.g. "الزرقاء", plus the area
-  /// inside it when known: "الزرقاء · حي معصوم".
+  /// City and area at a point, e.g. "الزرقاء · حي رمزي".
+  ///
+  /// Uses the nearest mapped cities, towns and neighbourhoods around the
+  /// exact point instead of administrative borders (which are often wrong
+  /// near governorate edges and put Zarqa areas under Mafraq).
   Future<String?> cityAt(double lat, double lng, {required bool arabic}) async {
-    final key = '${lat.toStringAsFixed(2)},${lng.toStringAsFixed(2)},$arabic';
+    final key = '${lat.toStringAsFixed(3)},${lng.toStringAsFixed(3)},$arabic';
     if (_cities.containsKey(key)) return _cities[key];
+    try {
+      final json = await _get(Uri.https('api.geoapify.com', '/v2/places', {
+        'categories': 'populated_place',
+        'filter': 'circle:$lng,$lat,15000',
+        'bias': 'proximity:$lng,$lat',
+        'limit': '60',
+        'lang': arabic ? 'ar' : 'en',
+        'apiKey': apiKey,
+      }));
+      final found = <PopulatedPlace>[
+        for (final f in json['features'] as List? ?? const [])
+          ?PopulatedPlace.fromFeature(f as Map<String, dynamic>, lat, lng),
+      ];
+      final text = placeLabel(found);
+      if (text != null) return _cities[key] = text;
+    } catch (_) {}
+    // Fallback: the address lookup's own city field (never the governorate).
     try {
       final json = await _get(Uri.https('api.geoapify.com', '/v1/geocode/reverse', {
         'lat': '$lat',
@@ -283,10 +303,7 @@ class PlacesService {
       final results = json['results'] as List? ?? const [];
       if (results.isEmpty) return null;
       final r = results.first as Map<String, dynamic>;
-      final city = (r['city'] ?? r['town'] ?? r['village'] ?? r['county'] ?? r['state']) as String?;
-      final area = (r['suburb'] ?? r['district'] ?? r['neighbourhood']) as String?;
-      final text = [city, if (area != null && area != city) area].whereType<String>().join(' · ');
-      return _cities[key] = text.isEmpty ? null : text;
+      return _cities[key] = (r['city'] ?? r['town'] ?? r['village'] ?? r['suburb']) as String?;
     } catch (_) {
       return null;
     }
@@ -454,4 +471,49 @@ class PlacesService {
     _cache[key] = (DateTime.now(), json);
     return json;
   }
+}
+
+/// A city, town, village or neighbourhood near the user.
+class PopulatedPlace {
+  const PopulatedPlace(this.name, this.kind, this.km);
+
+  final String name;
+
+  /// "city", "town", "village", "suburb", "neighbourhood"…
+  final String kind;
+  final double km;
+
+  static PopulatedPlace? fromFeature(Map<String, dynamic> f, double lat, double lng) {
+    final p = f['properties'] as Map<String, dynamic>? ?? const {};
+    final name = (p['name'] as String?)?.trim();
+    final plat = (p['lat'] as num?)?.toDouble(), plng = (p['lon'] as num?)?.toDouble();
+    if (name == null || name.isEmpty || plat == null || plng == null) return null;
+    final kinds = [
+      for (final c in (p['categories'] as List? ?? const []).cast<String>())
+        if (c.startsWith('populated_place.')) c.substring(16),
+    ];
+    if (kinds.isEmpty) return null;
+    return PopulatedPlace(name, kinds.last, distanceMeters(lat, lng, plat, plng) / 1000);
+  }
+}
+
+/// "City · area" from the places around the user:
+/// the nearest city within 10 km (else the nearest town / village within
+/// 8 km), plus the nearest neighbourhood, town or village within 2 km.
+String? placeLabel(List<PopulatedPlace> found) {
+  PopulatedPlace? nearest(Set<String> kinds, double maxKm) {
+    PopulatedPlace? best;
+    for (final p in found) {
+      if (kinds.contains(p.kind) && p.km <= maxKm && (best == null || p.km < best.km)) best = p;
+    }
+    return best;
+  }
+
+  final city = nearest({'city'}, 10) ?? nearest({'town'}, 8) ?? nearest({'village'}, 5);
+  final area = nearest({'neighbourhood', 'suburb', 'quarter', 'town', 'village'}, 2);
+  final parts = <String>[
+    if (city != null) city.name,
+    if (area != null && area.name != city?.name) area.name,
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }

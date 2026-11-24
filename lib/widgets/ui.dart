@@ -45,46 +45,68 @@ class IconBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = category?.color ?? AppColors.violet;
+    final hsl = HSLColor.fromColor(color);
+    final light = hsl.withLightness((hsl.lightness + 0.28).clamp(0.0, 0.92)).toColor();
+    final dark = hsl.withLightness((hsl.lightness - 0.18).clamp(0.08, 1.0)).toColor();
     final radius = size * 0.32;
+    // Ring (colour gradient) → white gap → glossy tile.
     return Container(
       width: size + 8,
       height: size + 8,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(2.2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius + 4),
-        border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [light, color, dark],
+          stops: const [0, 0.55, 1],
+        ),
         boxShadow: [
-          BoxShadow(color: color.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 6)),
+          BoxShadow(color: color.withValues(alpha: 0.30), blurRadius: 10, offset: const Offset(0, 5)),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 2, offset: const Offset(0, 1)),
         ],
       ),
       child: Container(
+        padding: const EdgeInsets.all(2.4),
         decoration: BoxDecoration(
-          gradient: category?.gradient ?? AppColors.brandGradient,
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: Colors.white, width: 2.5),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(radius + 1.8),
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(radius - 2.5),
-          child: Stack(fit: StackFit.expand, children: [
-            // Light reflection across the top half.
-            Align(
-              alignment: Alignment.topCenter,
-              child: FractionallySizedBox(
-                heightFactor: 0.5,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.white.withValues(alpha: 0.35), Colors.white.withValues(alpha: 0)],
-                    ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: category?.gradient ?? AppColors.brandGradient,
+            borderRadius: BorderRadius.circular(radius - 0.6),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius - 0.6),
+            child: Stack(fit: StackFit.expand, children: [
+              // Gloss on the top half and a soft shade along the bottom.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.32),
+                      Colors.white.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.0),
+                      Colors.black.withValues(alpha: 0.12),
+                    ],
+                    stops: const [0, 0.48, 0.7, 1],
                   ),
                 ),
               ),
-            ),
-            Center(child: CategoryIcon(category, size: size * 0.46)),
-          ]),
+              // Thin inner highlight rim.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius - 0.6),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1),
+                ),
+              ),
+              Center(child: CategoryIcon(category, size: size * 0.46)),
+            ]),
+          ),
         ),
       ),
     );

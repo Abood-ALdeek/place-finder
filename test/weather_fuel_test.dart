@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:place_finder/l10n/strings.dart';
 import 'package:place_finder/services/fuel_service.dart';
+import 'package:place_finder/services/places_service.dart';
 import 'package:place_finder/services/weather_service.dart';
 
 void main() {
@@ -116,6 +117,26 @@ void main() {
       expect(skyFor(95), Sky.storm);
       expect(skyFor(81), Sky.rain);
       expect(s.weatherTip(code: 0, temp: 38, uv: 5, wind: 5), contains('حر'));
+    });
+  });
+
+  group('city name', () {
+    test('nearest city plus the neighbourhood, never a far governorate', () {
+      expect(
+        placeLabel(const [
+          PopulatedPlace('المفرق', 'city', 30),
+          PopulatedPlace('الزرقاء', 'city', 0.7),
+          PopulatedPlace('حي رمزي', 'neighbourhood', 0.7),
+          PopulatedPlace('قصر شبيب', 'unpopulated_locality', 0.1),
+        ]),
+        'الزرقاء · حي رمزي',
+      );
+    });
+
+    test('a town or village when no city is near', () {
+      expect(placeLabel(const [PopulatedPlace('الضليل', 'town', 1.2), PopulatedPlace('المفرق', 'city', 25)]), 'الضليل');
+      expect(placeLabel(const [PopulatedPlace('السخنة', 'village', 0.4)]), 'السخنة');
+      expect(placeLabel(const []), isNull);
     });
   });
 }

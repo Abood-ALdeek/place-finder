@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../main.dart';
+import '../models/place.dart' show distanceMeters;
 import '../services/location_service.dart';
 import '../services/weather_service.dart';
 import '../theme.dart';
-import '../widgets/app_background.dart';
+import '../widgets/live_sky.dart';
 import '../widgets/ui.dart' show AppearIn;
 
 /// Live weather for the user's exact GPS point (and the name of their city
@@ -25,6 +27,8 @@ class _WeatherScreenState extends State<WeatherScreen> {
   bool _loading = true;
   bool _failed = false;
   bool _noLocation = false;
+  LatLng? _shown;
+  double? _accuracy;
   Timer? _timer;
 
   @override
@@ -48,17 +52,30 @@ class _WeatherScreenState extends State<WeatherScreen> {
         _noLocation = false;
       });
     }
-    // A fresh fix, so the forecast is for where the user is right now.
-    final fix = await LocationService().locate();
-    final here = fix.point ?? userLocation.value;
+    // Show something at once from the quick fix, then wait for a precise GPS
+    // fix and reload if the user is really somewhere else.
+    final quick = (await LocationService().locate()).point ?? userLocation.value;
     if (!mounted) return;
-    if (here == null) {
+    if (quick == null) {
       setState(() {
         _loading = false;
         _noLocation = true;
       });
       return;
     }
+    if (_weather == null) await _fetch(quick, null);
+    final fix = await LocationService().precise();
+    if (!mounted || fix == null) return;
+    final (point, accuracy) = fix;
+    final moved = _shown == null ? double.infinity : distanceMeters(_shown!.latitude, _shown!.longitude, point.latitude, point.longitude);
+    if (moved > 150 || quiet || _weather == null) {
+      await _fetch(point, accuracy);
+    } else {
+      setState(() => _accuracy = accuracy);
+    }
+  }
+
+  Future<void> _fetch(LatLng here, double? accuracy) async {
     final services = AppServices.of(context);
     final ar = S.of(context).ar;
     try {
@@ -70,7 +87,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
       setState(() {
         _weather = w;
         _city = city;
+        _shown = here;
+        _accuracy = accuracy;
         _loading = false;
+        _failed = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -86,12 +106,15 @@ class _WeatherScreenState extends State<WeatherScreen> {
     final s = S.of(context);
     final w = _weather;
     return Scaffold(
-      body: AppBackground(
+      body: LiveSky(
+        colors: w == null ? const [Color(0xFF4A0D1F), Color(0xFF800020), Color(0xFFA8324A)] : skyColors(skyFor(w.code), w.isDay),
+        sky: w == null ? null : skyFor(w.code),
+        day: w?.isDay ?? true,
         child: RefreshIndicator(
           color: AppColors.violet,
-          onRefresh: _load,
+          onRefresh: () => _load(quiet: true),
           child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(), slivers: [
-            SliverToBoxAdapter(child: _Hero(weather: w, city: _city, loading: _loading)),
+            SliverToBoxAdapter(child: _Hero(weather: w, city: _city, loading: _loading, accuracy: _accuracy)),
             if (_noLocation)
               SliverFillRemaining(
                 hasScrollBody: false,
@@ -125,7 +148,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
                   Text(
                     '${s.weatherSource}\n${s.updatedAt(w.fetched)}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.6),
+                    style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85), height: 1.6),
                   ),
                 ]),
               ),
@@ -179,9 +202,10 @@ Color weatherIconColor(int code, {bool day = true}) => switch (skyFor(code)) {
 String _deg(double t) => '${t.round()}°';
 
 class _Hero extends StatelessWidget {
-  const _Hero({required this.weather, required this.city, required this.loading});
+  const _Hero({required this.weather, required this.city, required this.loading, this.accuracy});
 
   final Weather? weather;
+  final double? accuracy;
   final String? city;
   final bool loading;
 
@@ -189,16 +213,8 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final w = weather;
-    final colors = w == null ? const [Color(0xFF4A0D1F), Color(0xFF800020), Color(0xFFA8324A)] : skyColors(skyFor(w.code), w.isDay);
     final today = w?.days.isNotEmpty == true ? w!.days.first : null;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 600),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(34)),
-        boxShadow: [BoxShadow(color: colors[1].withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10))],
-      ),
-      child: SafeArea(
+    return SafeArea(
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 20, 26),
@@ -219,6 +235,24 @@ class _Hero extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.white.withValues(alpha: 0.95), fontWeight: FontWeight.w700),
                   ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    accuracy == null
+                        ? const SizedBox(
+                            width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.white))
+                        : const Icon(Icons.gps_fixed_rounded, color: Colors.white, size: 13),
+                    const SizedBox(width: 4),
+                    Text(
+                      accuracy == null ? s.gpsFixing : s.gpsAccuracy(accuracy!),
+                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ]),
                 ),
               ]),
             ),
@@ -257,7 +291,6 @@ class _Hero extends StatelessWidget {
               ),
           ]),
         ),
-      ),
     );
   }
 }
@@ -296,9 +329,9 @@ class _Card extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.93),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.violet.withValues(alpha: 0.08)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
         boxShadow: [BoxShadow(color: AppColors.violet.withValues(alpha: 0.07), blurRadius: 18, offset: const Offset(0, 6))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -417,9 +450,9 @@ class _DetailsGrid extends StatelessWidget {
             width: width,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.93),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: color.withValues(alpha: 0.18)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.6)),
             ),
             child: Row(children: [
               Container(
