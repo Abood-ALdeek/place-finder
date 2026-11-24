@@ -179,76 +179,126 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         : _locationError != null
             ? s.noLocation
             : s.nearYou;
+    Widget roundButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onTap,
+      Color color = const Color(0x33FFFFFF),
+      bool glow = false,
+    }) =>
+        Tooltip(
+          message: tooltip,
+          child: Material(
+            color: color,
+            shape: const CircleBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
+            elevation: glow ? 4 : 0,
+            shadowColor: color,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox.square(dimension: 42, child: Icon(icon, color: Colors.white, size: 22)),
+            ),
+          ),
+        );
+
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(
         gradient: AppColors.brandGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Builder(
-                builder: (context) => Material(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+      child: Stack(children: [
+        // Soft light shapes for depth.
+        PositionedDirectional(
+          end: -60,
+          top: -40,
+          child: Container(
+            width: 200,
+            height: 200,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.07)),
+          ),
+        ),
+        PositionedDirectional(
+          start: -50,
+          bottom: 40,
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.05)),
+          ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              // Menu on one side; emergency and language on the other.
+              Row(children: [
+                Builder(
+                  builder: (context) => roundButton(
+                    icon: Icons.menu_rounded,
+                    tooltip: s.menu,
                     onTap: () => Scaffold.of(context).openDrawer(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(Icons.menu_rounded, color: Colors.white, semanticLabel: s.menu),
+                  ),
+                ),
+                const Spacer(),
+                roundButton(
+                  icon: Icons.emergency_rounded,
+                  tooltip: s.emergency,
+                  color: const Color(0xFFE53935),
+                  glow: true,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
+                ),
+                const SizedBox(width: 10),
+                Material(
+                  color: const Color(0x33FFFFFF),
+                  shape: const StadiumBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: AppServices.of(context).settings.toggleLanguage,
+                    child: SizedBox(
+                      height: 42,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
+                          const SizedBox(width: 6),
+                          Text(s.languageButton,
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                        ]),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              const AppLogo(size: 34, background: LogoBackground.none),
-              const SizedBox(width: 4),
-              Text(s.appTitle,
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-              const Spacer(),
-              Material(
-                color: const Color(0xFFE53935),
-                borderRadius: BorderRadius.circular(20),
-                elevation: 3,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Row(children: [
-                      const Icon(Icons.emergency_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 4),
-                      Text(s.sos, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                    ]),
+              ]),
+              const SizedBox(height: 18),
+              // Logo and name.
+              Row(children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
                   ),
+                  child: const AppLogo(size: 46),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Material(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: AppServices.of(context).settings.toggleLanguage,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    child: Row(children: [
-                      const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 6),
-                      Text(s.languageButton,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s.appTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                    Text(s.tagline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
+                  ]),
                 ),
-              ),
-            ]),
-            const SizedBox(height: 22),
-            Text(s.greeting,
-                style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800, height: 1.2)),
+              ]),
+              const SizedBox(height: 18),
+              Text(s.greeting,
+                  style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, height: 1.25)),
             const SizedBox(height: 6),
             InkWell(
               onTap: _locationError != null ? () => _askForLocation(_locationError!) : null,
@@ -302,8 +352,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
             ),
           ]),
+          ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -422,7 +473,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), boxShadow: softShadow()),
-        child: Row(children: [
+        // Top-aligned with a fixed two-line label area, so every circle sits
+        // on the same line even when a label wraps.
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final id in ids)
             Expanded(
               child: Builder(builder: (context) {
@@ -451,11 +504,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                               : CategoryIcon(c, size: 24, color: c.color),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(s.nearestOf(c.id),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.2)),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 30,
+                        child: Text(s.nearestOf(c.id),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.ink, height: 1.25)),
+                      ),
                     ]),
                   ),
                 );
@@ -485,31 +543,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: GestureDetector(
             onTap: onTap,
             child: Container(
+              height: 118,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
                 borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.35), width: 1.2),
                 boxShadow: softShadow(colors.last),
               ),
-              child: Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(14)),
-                  child: icon,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
-                    Text(subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12)),
-                  ]),
-                ),
+              // Icon on top, full-width text below: nothing gets cut off.
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.2),
+                    ),
+                    child: icon,
+                  ),
+                  const Spacer(),
+                  Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
+                ]),
+                const Spacer(),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12.5)),
               ]),
             ),
           ),

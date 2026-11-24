@@ -27,8 +27,8 @@ class S {
   String get voiceUnavailable =>
       _t('Voice search is not available on this phone.', 'البحث الصوتي غير متاح على هذا الهاتف.');
   String get nearestNow => _t('Nearest to you now', 'الأقرب إليك الآن');
-  String get openPharmacies => _t('Pharmacies open now', 'صيدليات مفتوحة الآن');
-  String get openPharmaciesHint => _t('Including 24-hour ones', 'ومنها صيدليات 24 ساعة');
+  String get openPharmacies => _t('Open pharmacies', 'صيدليات مفتوحة');
+  String get openPharmaciesHint => _t('Open now · 24 hours', 'مفتوحة الآن · 24 ساعة');
   String nearestOf(String id) => switch (id) {
         'pharmacy' => _t('Nearest pharmacy', 'أقرب صيدلية'),
         'hospital' => _t('Nearest hospital', 'أقرب مستشفى'),
