@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -168,36 +169,39 @@ class BackdropPainter extends CustomPainter {
         ).createShader(full),
     );
 
-    // A gleam of light sweeping diagonally over the gold lines every 10 s.
-    final sweep = (v * 4) % 1.0;
-    final cx = -w + sweep * (w * 3);
-    final band = Rect.fromLTWH(cx - w * 0.5, 0, w, h);
+    // Gleams of light gliding over the gold lines without pause: a repeating
+    // band that moves steadily, so one is always on screen.
+    final period = w * 0.95;
+    final shift = v * period * 8; // whole periods per loop: seamless restart
     canvas.drawPath(
       pattern,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
+        ..shader = ui.Gradient.linear(
+          Offset(shift, 0),
+          Offset(shift + period, period * 0.55),
+          [
             const Color(0x00FFE7A8),
-            const Color(0xFFFFE7A8).withValues(alpha: 0.95),
+            const Color(0xF2FFE7A8),
             const Color(0xFFFFFFFF),
-            const Color(0xFFFFE7A8).withValues(alpha: 0.95),
+            const Color(0xF2FFE7A8),
+            const Color(0x00FFE7A8),
             const Color(0x00FFE7A8),
           ],
-          stops: const [0.3, 0.46, 0.5, 0.54, 0.7],
-        ).createShader(band),
+          const [0.0, 0.16, 0.2, 0.24, 0.4, 1.0],
+          TileMode.repeated,
+        ),
     );
 
     // Twinkling gold dust.
+    // Gold dust drifting up steadily while it twinkles (never vanishes).
     for (final (x, y, r, phase) in _dust) {
       final tw = 0.5 + 0.5 * math.sin(t * 6 + phase * 30);
-      if (tw < 0.15) continue;
-      final c = Offset(x * w, y * h);
+      final yy = ((y - v * (1 + (phase * 3).floor())) % 1.0) * (h + 20) - 10;
+      final c = Offset(x * w + math.sin(t * 2 + phase * 12) * 8, yy);
       final color = phase < 0.6 ? const Color(0xFFE2B25A) : Colors.white;
-      _sparkle(canvas, c, r * (0.6 + 0.6 * tw), color.withValues(alpha: 0.35 + 0.6 * tw));
+      _sparkle(canvas, c, r * (0.7 + 0.5 * tw), color.withValues(alpha: 0.45 + 0.5 * tw));
     }
 
     // Soft frame of colour at the edges.
