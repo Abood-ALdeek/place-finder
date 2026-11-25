@@ -13,20 +13,13 @@ void main() {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     const rect = Rect.fromLTWH(0, 0, w, h);
-    canvas.drawRect(
-      rect,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFFFFF1F3), Color(0xFFFBEFF4), Color(0xFFF6ECF6)],
-          stops: [0, 0.5, 1],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(rect),
-    );
-    BackdropPainter().paint(canvas, const Size(w, h));
+    canvas.drawRect(rect, Paint()..shader = BackdropPainter.base.createShader(rect));
+    BackdropPainter(clock: const AlwaysStoppedAnimation(0.06)).paint(canvas, const Size(w, h));
     // A sample white card on top, to judge contrast.
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 420, w - 40, 110), const Radius.circular(22)),
-        Paint()..color = Colors.white);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(20, 420, w - 40, 110), const Radius.circular(22)),
+      Paint()..color = Colors.white,
+    );
     final image = await recorder.endRecording().toImage(w.toInt(), h.toInt());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     File('build/preview_background.png')

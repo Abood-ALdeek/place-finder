@@ -183,6 +183,8 @@ class S {
 
   // Emergency
   String get emergency => _t('Emergency', 'الطوارئ');
+  String get emergencyMenuHint =>
+      _t('Call for help, send your location, nearest hospital', 'اتصل للمساعدة، أرسل موقعك، أقرب مستشفى');
   String get emergencyHint => _t('Stay calm. Help is one tap away.', 'حافظ على هدوئك، المساعدة على بُعد ضغطة.');
   String callEmergency(String n) => _t('Call $n', 'اتصل بـ $n');
   String get emergencyServices =>

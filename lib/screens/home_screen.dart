@@ -8,7 +8,6 @@ import '../l10n/strings.dart';
 import '../main.dart';
 import '../services/location_service.dart';
 import '../theme.dart';
-import '../widgets/sos_button.dart';
 import '../widgets/app_background.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/app_menu.dart';
@@ -18,7 +17,6 @@ import '../widgets/ui.dart';
 import '../services/nearest.dart';
 import '../services/places_service.dart' show PlacesApiException;
 import '../services/prayer_service.dart';
-import 'emergency_screen.dart';
 import 'prayer_screen.dart';
 import 'place_screen.dart';
 import 'results_screen.dart';
@@ -237,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Menu on one side; emergency and language on the other.
+                  // Menu on one side, language on the other.
                   Row(
                     children: [
                       Builder(
@@ -248,11 +246,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       const Spacer(),
-                      SosButton(
-                        tooltip: s.emergency,
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EmergencyScreen())),
-                      ),
-                      const SizedBox(width: 10),
                       Material(
                         color: const Color(0x33FFFFFF),
                         shape: const StadiumBorder(side: BorderSide(color: Color(0x55FFFFFF), width: 1.2)),
