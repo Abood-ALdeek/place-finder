@@ -27,20 +27,19 @@ class TomTomService {
     required double lng,
     required int radiusMeters,
     required bool arabic,
+    String? query,
   }) async {
-    if (!enabled) return const [];
-    final json = await _get(uri(
-      'categorySearch',
-      category.tomtomQuery,
-      lat: lat,
-      lng: lng,
-      radiusMeters: radiusMeters,
-      arabic: arabic,
-      limit: 100,
-    ));
-    return parse(json, category: category, fromLat: lat, fromLng: lng)
-        .where((p) => p.distance <= radiusMeters * 1.1)
-        .toList();
+    final q = query ?? category.tomtomQuery;
+    if (!enabled || q.isEmpty) return const [];
+    final json = await _get(
+      uri('categorySearch', q, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, limit: 100),
+    );
+    return parse(
+      json,
+      category: category,
+      fromLat: lat,
+      fromLng: lng,
+    ).where((p) => p.distance <= radiusMeters * 1.1).toList();
   }
 
   /// Places whose name or type matches [query]; with [nearbyOnly] false the
@@ -56,16 +55,18 @@ class TomTomService {
     String? country,
   }) async {
     if (!enabled) return const [];
-    final json = await _get(uri(
-      'poiSearch',
-      query,
-      lat: lat,
-      lng: lng,
-      radiusMeters: nearbyOnly ? radiusMeters : null,
-      arabic: arabic,
-      limit: 50,
-      country: nearbyOnly ? null : country,
-    ));
+    final json = await _get(
+      uri(
+        'poiSearch',
+        query,
+        lat: lat,
+        lng: lng,
+        radiusMeters: nearbyOnly ? radiusMeters : null,
+        arabic: arabic,
+        limit: 100,
+        country: nearbyOnly ? null : country,
+      ),
+    );
     return parse(json, category: category, fromLat: lat, fromLng: lng);
   }
 
@@ -111,18 +112,20 @@ class TomTomService {
         for (final c in (poi['classifications'] as List? ?? const []))
           ((c as Map<String, dynamic>)['code'] as String? ?? '').toLowerCase(),
       ];
-      places.add(Place(
-        id: 'tt:${m['id']}',
-        lat: lat,
-        lng: lng,
-        distance: distanceMeters(fromLat, fromLng, lat, lng),
-        nameAr: name,
-        nameEn: name,
-        category: category ?? categoryForTomTom(ttCats),
-        address: (m['address'] as Map<String, dynamic>?)?['freeformAddress'] as String?,
-        phone: (poi['phone'] as String?)?.trim(),
-        website: (poi['url'] as String?)?.trim(),
-      ));
+      places.add(
+        Place(
+          id: 'tt:${m['id']}',
+          lat: lat,
+          lng: lng,
+          distance: distanceMeters(fromLat, fromLng, lat, lng),
+          nameAr: name,
+          nameEn: name,
+          category: category ?? categoryForTomTom(ttCats),
+          address: (m['address'] as Map<String, dynamic>?)?['freeformAddress'] as String?,
+          phone: (poi['phone'] as String?)?.trim(),
+          website: (poi['url'] as String?)?.trim(),
+        ),
+      );
     }
     return places;
   }
@@ -141,7 +144,8 @@ class TomTomService {
         ? const <String, dynamic>{}
         : jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     if (res.statusCode != 200) {
-      final detail = (json['detailedError'] as Map<String, dynamic>?)?['message'] ??
+      final detail =
+          (json['detailedError'] as Map<String, dynamic>?)?['message'] ??
           (json['errorText'] as String?) ??
           'HTTP ${res.statusCode}';
       throw PlacesApiException('TomTom: $detail', statusCode: res.statusCode);

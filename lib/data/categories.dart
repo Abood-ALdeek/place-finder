@@ -52,7 +52,15 @@ class Category {
   final List<String> nameWords;
 
   /// TomTom category name for this kind of place (their names are English).
+  /// Empty when TomTom has no matching category (only name searches are used).
   String get tomtomQuery => _tomtomNames[id] ?? queryEn;
+
+  /// More words searched by name in both sources ("محمص" and "محامص").
+  List<String> get extraWords => _extraWords[id] ?? const [];
+
+  /// Wider TomTom categories whose results count only when the name holds
+  /// one of [nameWords] (roasteries are filed under "food shops").
+  List<String> get tomtomExtra => _tomtomExtra[id] ?? const [];
 
   /// Usual opening hours for this kind of place in Jordan (OpenStreetMap
   /// format), used to guess "probably open" when a place has no hours.
@@ -169,6 +177,20 @@ const _typicalHours = {
   'restaurant': 'Mo-Su 10:00-24:00',
   'cafe': 'Mo-Su 08:00-01:00',
   'roastery': 'Mo-Su 09:00-23:00',
+  'spices': 'Mo-Su 09:00-22:00',
+  'carpet': 'Sa-Th 10:00-21:00',
+  'mobile': 'Mo-Su 10:00-23:00',
+  'shoes': 'Mo-Su 10:00-22:00',
+  'toys': 'Mo-Su 10:00-22:00',
+  'nursery': 'Mo-Su 08:00-19:00',
+  'car_parts': 'Sa-Th 08:30-19:00',
+  'tires': 'Sa-Th 08:00-21:00',
+  'car_rental': 'Mo-Su 09:00-21:00',
+  'beauty_salon': 'Sa-Th 10:00-21:00',
+  'tailor': 'Sa-Th 09:00-21:00',
+  'photo_studio': 'Sa-Th 10:00-22:00',
+  'water': 'Mo-Su 08:00-22:00',
+  'kindergarten': 'Su-Th 07:30-14:00',
   'bakery': 'Mo-Su 06:00-23:00',
   'sweets': 'Mo-Su 09:00-24:00',
   'icecream': 'Mo-Su 11:00-01:00',
@@ -230,9 +252,23 @@ const _typicalHours = {
 
 /// TomTom POI category names where they differ from [Category.queryEn].
 const _tomtomNames = {
+  'carpet': '',
+  'mobile': 'mobile phone shop',
+  'shoes': '',
+  'toys': 'gifts',
+  'nursery': '',
+  'spices': '',
+  'car_parts': 'car accessories',
+  'tires': 'tyre service',
+  'car_rental': '',
+  'beauty_salon': 'beauty salon',
+  'tailor': 'tailor',
+  'photo_studio': 'photography',
+  'water': '',
+  'kindergarten': 'kindergarten',
   'mall': 'shopping center',
   'supermarket': 'supermarkets & hypermarkets',
-  'roastery': 'nuts',
+  'roastery': '',
   'smoke': 'tobacco',
   'banquet': 'banquet rooms',
   'hotel': 'hotel',
@@ -257,6 +293,33 @@ const _tomtomNames = {
   'sweets': 'pastry & sweets',
   'pets': 'pet shop',
   'post': 'post office',
+};
+
+/// Extra name searches per category (both sources). TomTom matches whole
+/// words, so "محمصة" misses the many shops called "محمص …".
+const _extraWords = {
+  'roastery': ['محامص', 'roastery'],
+  'carpet': ['موكيت', 'سجاد وموكيت', 'carpet'],
+  'mobile': ['موبايلات', 'mobile'],
+  'shoes': ['أحذية', 'shoes'],
+  'toys': ['هدايا', 'ألعاب'],
+  'nursery': ['مشاتل'],
+  'spices': ['عطار', 'بهارات'],
+  'car_parts': ['قطع غيار'],
+  'tires': ['بنشر', 'إطارات'],
+  'car_rental': ['تاجير سيارات', 'rent a car'],
+  'beauty_salon': ['صالون سيدات', 'مركز تجميل'],
+  'tailor': ['مخيطة', 'خياطة'],
+  'photo_studio': ['ستوديو', 'studio'],
+  'water': ['مياه', 'مياه شرب'],
+  'kindergarten': ['روضة', 'حضانة'],
+};
+
+/// Wider TomTom categories, kept only when the name fits the category.
+const _tomtomExtra = {
+  'roastery': ['food shops'],
+  'toys': ['toys & games'],
+  'spices': ['food shops'],
 };
 
 /// App category for a TomTom result, from its classification codes
@@ -299,9 +362,16 @@ const categories = <Category>[
       geo: ['catering.cafe'], queryEn: 'cafe', queryAr: 'مقهى',
       keywords: ['coffee', 'قهوة', 'كافيه', 'مقهى']),
   Category('roastery', 'Roasteries', 'محامص', Icons.coffee_maker_rounded, Color(0xFF6D4C41), Section.food,
-      geo: ['commercial.food_and_drink.nuts', 'commercial.food_and_drink.coffee_and_tea'],
-      queryEn: 'nuts and coffee roastery', queryAr: 'محمصة',
-      keywords: ['nuts', 'roaster', 'مكسرات', 'محمصة', 'بن']),
+      geo: ['commercial.food_and_drink.nuts', 'commercial.food_and_drink.coffee_and_tea', 'commercial.food_and_drink.spices'],
+      queryEn: 'roastery', queryAr: 'محمص',
+      keywords: ['nuts', 'roaster', 'roastery', 'مكسرات', 'محمصة', 'محمص', 'محامص', 'بن', 'قهوة سادة'],
+      extraGeo: ['commercial.food_and_drink', 'commercial.supermarket'],
+      nameWords: ['محمص', 'محامص', 'مكسرات', 'roast', 'nuts', 'قهوه', 'coffee']),
+  Category('spices', 'Spices & Herbs', 'عطارة وبهارات', Icons.eco_rounded, Color(0xFFBF360C), Section.food,
+      geo: ['commercial.food_and_drink.spices'], queryEn: 'spices', queryAr: 'عطارة',
+      keywords: ['spices', 'herbs', 'عطارة', 'عطار', 'بهارات', 'أعشاب', 'اعشاب'],
+      extraGeo: ['commercial.food_and_drink'],
+      nameWords: ['عطار', 'بهارات', 'spice', 'اعشاب', 'أعشاب']),
   Category('bakery', 'Bakeries', 'مخابز', Icons.bakery_dining_rounded, Color(0xFFFFA000), Section.food,
       geo: ['commercial.food_and_drink.bakery'], queryEn: 'bakery', queryAr: 'مخبز',
       keywords: ['bread', 'خبز', 'فرن', 'معجنات']),
@@ -330,7 +400,7 @@ const categories = <Category>[
       nameWords: ['مول', 'mall', 'مجمع', 'سيتي سنتر', 'city center', 'plaza', 'بلازا']),
   Category('clothes', 'Clothing', 'ملابس', Icons.checkroom_rounded, Color(0xFFAB47BC), Section.shopping,
       geo: ['commercial.clothing'], queryEn: 'clothing store', queryAr: 'محل ملابس',
-      keywords: ['fashion', 'shoes', 'أزياء', 'أحذية', 'بوتيك']),
+      keywords: ['fashion', 'أزياء', 'بوتيك']),
   Category('jewelry', 'Jewelry', 'مجوهرات', Icons.diamond_rounded, Color(0xFFFFB300), Section.shopping,
       geo: ['commercial.jewelry'], queryEn: 'jewelry store', queryAr: 'مجوهرات',
       keywords: ['gold', 'ذهب', 'صاغة']),
@@ -340,7 +410,7 @@ const categories = <Category>[
       keywords: ['makeup', 'perfume', 'beauty', 'مكياج', 'عطر', 'تجميل']),
   Category('electronics', 'Electronics', 'إلكترونيات', Icons.devices_rounded, Color(0xFF1E88E5), Section.shopping,
       geo: ['commercial.elektronics'], queryEn: 'electronics store', queryAr: 'محل إلكترونيات',
-      keywords: ['phone', 'mobile', 'computer', 'جوال', 'موبايل', 'كمبيوتر', 'هواتف']),
+      keywords: ['computer', 'laptop', 'كمبيوتر', 'لابتوب', 'أجهزة كهربائية']),
   Category('smoke', 'Smoke Shops', 'محلات دخان', Icons.smoking_rooms_rounded, Color(0xFF546E7A), Section.shopping,
       geo: ['commercial.smoking'],
       queryEn: 'tobacco shop', queryAr: 'محل دخان',
@@ -364,6 +434,26 @@ const categories = <Category>[
   Category('pets', 'Pets & Vets', 'حيوانات أليفة', Icons.pets_rounded, Color(0xFFFF7043), Section.shopping,
       geo: ['pet.shop', 'pet.veterinary'], queryEn: 'pet store', queryAr: 'محل حيوانات أليفة',
       keywords: ['vet', 'animals', 'بيطري', 'قطط']),
+  Category('carpet', 'Carpets & Rugs', 'سجاد وموكيت', Icons.texture_rounded, Color(0xFFAD1457), Section.shopping,
+      geo: [], queryEn: 'carpet', queryAr: 'سجاد',
+      keywords: ['carpet', 'carpets', 'rug', 'rugs', 'سجاد', 'سجادة', 'موكيت', 'بسط', 'فرشات'],
+      extraGeo: ['commercial.furniture_and_interior', 'commercial.houseware_and_hardware', 'commercial.gift_and_souvenir', 'commercial.discount_store'],
+      nameWords: ['سجاد', 'موكيت', 'carpet', 'rug', 'بسط']),
+  Category('mobile', 'Mobile Phones', 'خلويات وموبايلات', Icons.smartphone_rounded, Color(0xFF3949AB), Section.shopping,
+      geo: [], queryEn: 'mobile phone shop', queryAr: 'خلويات',
+      keywords: ['phone', 'mobile', 'cell', 'iphone', 'samsung', 'جوال', 'موبايل', 'خلوي', 'خلويات', 'هواتف', 'تلفون'],
+      extraGeo: ['commercial.elektronics'],
+      nameWords: ['خلوي', 'خلويات', 'موبايل', 'mobile', 'هواتف', 'phone'],
+      excludeWords: ['مديرية', 'وزارة', 'هيئة']),
+  Category('shoes', 'Shoes', 'أحذية', Icons.directions_walk_rounded, Color(0xFF6A1B9A), Section.shopping,
+      geo: ['commercial.clothing.shoes'], queryEn: 'shoe store', queryAr: 'احذية',
+      keywords: ['shoes', 'sneakers', 'أحذية', 'احذية', 'حذاء', 'بوط', 'شوز']),
+  Category('toys', 'Toys & Gifts', 'ألعاب وهدايا', Icons.toys_rounded, Color(0xFFF06292), Section.shopping,
+      geo: ['commercial.toy_and_game', 'commercial.gift_and_souvenir'], queryEn: 'toy store', queryAr: 'العاب اطفال',
+      keywords: ['toys', 'gifts', 'games', 'ألعاب', 'العاب', 'هدايا', 'هدية']),
+  Category('nursery', 'Plant Nurseries', 'مشاتل', Icons.grass_rounded, Color(0xFF558B2F), Section.shopping,
+      geo: ['commercial.garden'], queryEn: 'plant nursery', queryAr: 'مشتل',
+      keywords: ['plants', 'garden', 'nursery', 'مشتل', 'مشاتل', 'نباتات', 'أشجار', 'زراعة']),
 
   // Health
   Category('pharmacy', 'Pharmacies', 'صيدليات', Icons.medication_rounded, Color(0xFF00C853), Section.health,
@@ -457,6 +547,9 @@ const categories = <Category>[
       keywords: ['beach', 'شاطئ', 'بحر', 'شط']),
 
   // Education
+  Category('kindergarten', 'Kindergartens', 'رياض أطفال وحضانات', Icons.child_care_rounded, Color(0xFFFFA726), Section.education,
+      geo: ['childcare'], queryEn: 'kindergarten', queryAr: 'روضة اطفال',
+      keywords: ['kindergarten', 'nursery school', 'daycare', 'preschool', 'روضة', 'حضانة', 'رياض أطفال', 'تمهيدي']),
   Category('school', 'Schools', 'مدارس', Icons.backpack_rounded, Color(0xFF3F51B5), Section.education,
       geo: ['education.school', 'childcare.kindergarten'], queryEn: 'school', queryAr: 'مدرسة',
       keywords: ['kindergarten', 'روضة', 'مدرسة']),
@@ -483,6 +576,19 @@ const categories = <Category>[
   Category('car_wash', 'Car Wash', 'غسيل سيارات', Icons.local_car_wash_rounded, Color(0xFF0097A7), Section.cars,
       geo: ['service.vehicle.car_wash'], queryEn: 'car wash', queryAr: 'مغسلة سيارات',
       keywords: ['غسيل سيارات']),
+  Category('car_parts', 'Car Parts', 'قطع سيارات', Icons.settings_suggest_rounded, Color(0xFF5D4037), Section.cars,
+      geo: [], queryEn: 'car parts', queryAr: 'قطع سيارات',
+      keywords: ['parts', 'spare parts', 'قطع', 'قطع غيار', 'لوازم سيارات'],
+      extraGeo: ['commercial.vehicle', 'service.vehicle'],
+      nameWords: ['قطع', 'لوازم', 'parts', 'spare']),
+  Category('tires', 'Tires', 'إطارات وبنشر', Icons.tire_repair_rounded, Color(0xFF424242), Section.cars,
+      geo: [], queryEn: 'tyre shop', queryAr: 'اطارات',
+      keywords: ['tires', 'tyres', 'wheels', 'إطارات', 'اطارات', 'بنشر', 'كوشوك', 'جنطات'],
+      extraGeo: ['service.vehicle', 'commercial.vehicle'],
+      nameWords: ['اطارات', 'إطارات', 'بنشر', 'كوشوك', 'tyre', 'tire', 'جنطات']),
+  Category('car_rental', 'Car Rental', 'تأجير سيارات', Icons.car_rental_rounded, Color(0xFF00695C), Section.cars,
+      geo: ['rental.car'], queryEn: 'rent a car', queryAr: 'تأجير سيارات',
+      keywords: ['rental', 'rent a car', 'تأجير', 'تاجير', 'سيارات أجرة سياحية']),
   Category('parking', 'Parking', 'مواقف', Icons.local_parking_rounded, Color(0xFF1565C0), Section.cars,
       geo: ['parking'], queryEn: 'parking', queryAr: 'موقف سيارات',
       keywords: ['موقف', 'باركينج']),
@@ -494,6 +600,24 @@ const categories = <Category>[
   Category('laundry', 'Laundry', 'مغاسل ملابس', Icons.local_laundry_service_rounded, Color(0xFF00838F), Section.services,
       geo: ['service.cleaning.laundry', 'service.cleaning.dry_cleaning'], queryEn: 'laundry', queryAr: 'مغسلة ملابس',
       keywords: ['dry cleaning', 'دراي كلين', 'كوي']),
+  Category('beauty_salon', 'Ladies Salons', 'صالونات نسائية', Icons.spa_rounded, Color(0xFFEC407A), Section.services,
+      geo: ['service.beauty.spa', 'commercial.health_and_beauty'], queryEn: 'beauty salon', queryAr: 'صالون نسائي',
+      keywords: ['beauty salon', 'ladies salon', 'spa', 'nails', 'صالون نسائي', 'صالون سيدات', 'كوافيرة', 'تجميل', 'عرائس'],
+      extraGeo: ['service.beauty.hairdresser', 'service.beauty'],
+      nameWords: ['سيدات', 'نسائي', 'ladies', 'women', 'beauty', 'تجميل', 'spa', 'nail', 'عرائس', 'عروس'],
+      excludeWords: ['طبية', 'تجهيزات', 'صيدلية']),
+  Category('tailor', 'Tailors', 'خياطين', Icons.straighten_rounded, Color(0xFF7B1FA2), Section.services,
+      geo: [], queryEn: 'tailor', queryAr: 'خياط',
+      keywords: ['tailor', 'sewing', 'خياط', 'خياطة', 'مخيطة', 'تفصيل']),
+  Category('photo_studio', 'Photo Studios', 'استوديوهات تصوير', Icons.photo_camera_rounded, Color(0xFF455A64), Section.services,
+      geo: ['commercial.hobby.photo'], queryEn: 'photo studio', queryAr: 'استوديو تصوير',
+      keywords: ['photo', 'studio', 'photographer', 'تصوير', 'استوديو', 'ستوديو', 'صور']),
+  Category('water', 'Water Stations', 'محطات تحلية مياه', Icons.water_drop_rounded, Color(0xFF0288D1), Section.services,
+      geo: [], queryEn: 'drinking water station', queryAr: 'تحلية مياه',
+      keywords: ['water', 'drinking water', 'مياه', 'مي', 'تحلية', 'مياه شرب', 'جالونات'],
+      extraGeo: ['commercial.food_and_drink.drinks'],
+      nameWords: ['مياه', 'مياة', 'تحلية', 'water'],
+      excludeWords: ['خزان', 'مديرية', 'مضخة', 'بئر']),
   Category('factory', 'Factories', 'مصانع', Icons.factory_rounded, Color(0xFF607D8B), Section.services,
       geo: ['production.factory', 'building.industrial'],
       queryEn: 'factory', queryAr: 'مصنع',

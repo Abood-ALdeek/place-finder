@@ -38,6 +38,19 @@ class CategoryIcon extends StatelessWidget {
         ),
       );
     }
+    const fa = {
+      'carpet': FontAwesomeIcons.rug,
+      'shoes': FontAwesomeIcons.shoePrints,
+      'spices': FontAwesomeIcons.pepperHot,
+    };
+    if (fa[c?.id] case final icon?) {
+      return SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: FaIcon(icon, size: size * 0.82, color: tint),
+        ),
+      );
+    }
     if (c?.id == 'barber') {
       return SizedBox.square(
         dimension: size,

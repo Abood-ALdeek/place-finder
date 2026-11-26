@@ -109,10 +109,25 @@ class PlacesService {
         ),
       byWords(category.queryAr),
       byWords(category.queryEn),
+      for (final w in category.extraWords) byWords(w),
       if (category.extraGeo.isNotEmpty)
         byCategories(category.extraGeo).then((places) => places.where((p) => _nameMatches(p, category)).toList()),
       if (_useTomTom) ...[
-        tomtom!.searchCategory(category, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic),
+        if (category.tomtomQuery.isNotEmpty)
+          tomtom!.searchCategory(category, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic),
+        for (final q in category.tomtomExtra)
+          tomtom!
+              .searchCategory(category, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic, query: q)
+              .then((places) => places.where((p) => _nameMatches(p, category)).toList()),
+        for (final w in category.extraWords)
+          tomtom!
+              .searchText(w, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic)
+              .then(
+                (places) => [
+                  for (final p in places)
+                    if (belongs(p, w)) p.withCategory(category),
+                ],
+              ),
         tomtom!
             .searchText(category.queryAr, lat: lat, lng: lng, radiusMeters: radiusMeters, arabic: arabic)
             .then(
