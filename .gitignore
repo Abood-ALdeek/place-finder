@@ -49,3 +49,4 @@ app.*.map.json
 
 # Google API key (copy keys.example.json to keys.json)
 keys.json
+store/place-finder-demo.gif

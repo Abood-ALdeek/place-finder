@@ -45,30 +45,34 @@ class AppMap extends StatelessWidget {
       options: MapOptions(
         initialCenter: center,
         initialZoom: zoom,
-        onMapReady: onReady,
+        // One frame later, so the tile layer is already listening when the
+        // screen moves the camera (otherwise the new tiles never load: grey map).
+        onMapReady: onReady == null ? null : () => WidgetsBinding.instance.addPostFrameCallback((_) => onReady!()),
         onTap: onTap == null ? null : (_, _) => onTap!(),
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
       ),
       children: [
         TileLayer(
           urlTemplate: places.tileUrl,
-          retinaMode: RetinaMode.isHighDensity(context),
+          // TomTom's 512 px tiles are already sharp (like @2x), so they are
+          // drawn at the normal 256 size with no retina swap.
+          retinaMode: !places.tilesAreLarge && RetinaMode.isHighDensity(context),
           userAgentPackageName: 'com.placefinder.place_finder',
           tileProvider: _tiles,
         ),
         ...layers,
-        const Align(
+        Align(
           alignment: AlignmentDirectional.bottomStart,
           child: Padding(
-            padding: EdgeInsets.all(4),
+            padding: const EdgeInsets.all(4),
             child: DecoratedBox(
-              decoration: BoxDecoration(color: Color(0xAAFFFFFF)),
+              decoration: const BoxDecoration(color: Color(0xAAFFFFFF)),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                 child: Text(
-                  'Powered by Geoapify · © OpenMapTiles © OpenStreetMap',
+                  places.tileCredit,
                   textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: 9, color: Color(0xFF555555)),
+                  style: const TextStyle(fontSize: 9, color: Color(0xFF555555)),
                 ),
               ),
             ),

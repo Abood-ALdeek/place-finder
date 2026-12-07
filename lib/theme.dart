@@ -40,6 +40,8 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: AppColors.background,
     // Cairo reads well in both Arabic and English.
     fontFamily: GoogleFonts.cairo().fontFamily,
+    // Emoji and arrows come from the phone's own fonts.
+    fontFamilyFallback: const ['Noto Color Emoji', 'Noto Sans Symbols'],
     cardTheme: CardThemeData(
       elevation: 0,
       color: Colors.white,

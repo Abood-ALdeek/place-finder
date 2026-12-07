@@ -53,8 +53,18 @@ class PlacesService {
   static const _cacheFor = Duration(minutes: 15);
   final _cache = <String, (DateTime, Map<String, dynamic>)>{};
 
-  /// Colourful map tiles; `{r}` becomes `@2x` on sharp screens.
-  String get tileUrl => 'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}{r}.png?apiKey=$apiKey';
+  /// Map tiles. TomTom's map (own data, Arabic street names) when its key is
+  /// set: Geoapify's OpenStreetMap copy draws parts of Zarqa as water at
+  /// street zoom. Otherwise Geoapify; `{r}` becomes `@2x` on sharp screens.
+  String get tileUrl => _useTomTom
+      ? 'https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?tileSize=512&key=${tomtom!.apiKey}'
+      : 'https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}{r}.png?apiKey=$apiKey';
+
+  /// Credit line shown on the map for [tileUrl].
+  String get tileCredit => _useTomTom ? '© TomTom' : 'Powered by Geoapify · © OpenMapTiles © OpenStreetMap';
+
+  /// TomTom tiles are fetched at 512 px, which already looks sharp.
+  bool get tilesAreLarge => _useTomTom;
 
   /// Nearby places in [category], nearest first.
   Future<List<Place>> searchCategory(

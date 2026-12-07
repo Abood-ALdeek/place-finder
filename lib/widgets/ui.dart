@@ -441,7 +441,11 @@ class PlaceCard extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 6),
-                      Row(
+                      // Wraps to a second line instead of cutting "likely open" short.
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (showDistance)
                             Container(
@@ -470,17 +474,12 @@ class PlaceCard extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          if (place.phone != null) ...[
-                            const SizedBox(width: 6),
+                          if (place.phone != null)
                             const Icon(Icons.call_rounded, size: 15, color: AppColors.openGreen),
-                          ],
-                          if (place.isOpen24h) ...[
-                            const SizedBox(width: 6),
-                            const Badge24h(),
-                          ] else if (place.openStatus != OpenStatus.unknown) ...[
-                            const SizedBox(width: 6),
-                            Flexible(child: StatusBadge(status: place.openStatus)),
-                          ],
+                          if (place.isOpen24h)
+                            const Badge24h()
+                          else if (place.openStatus != OpenStatus.unknown)
+                            StatusBadge(status: place.openStatus),
                         ],
                       ),
                     ],

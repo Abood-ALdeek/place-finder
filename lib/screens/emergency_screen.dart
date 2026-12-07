@@ -348,7 +348,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
             ? Text(
                 _found[c.id] == null
                     ? S.of(context).noneNearby(c.label(S.of(context).ar))
-                    : '${_found[c.id]!.title} · ${S.of(context).reach(_found[c.id]!)}',
+                    : '${_found[c.id]!.title(S.of(context).ar)} · ${S.of(context).reach(_found[c.id]!)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

@@ -118,9 +118,13 @@ class AppMenu extends StatelessWidget {
     return showModalBottomSheet(
       context: context,
       showDragHandle: true,
+      // Let the sheet grow past half the screen so every option fits, and
+      // scroll on very small phones.
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -152,6 +156,7 @@ class AppMenu extends StatelessWidget {
                 ),
             ],
           ),
+         ),
         ),
       ),
     );
