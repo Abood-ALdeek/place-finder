@@ -13,7 +13,7 @@ What makes it different:
 
 Under the hood:
 • Flutter / Dart
-• Geoapify (places, routing matrix, routes, map tiles) + TomTom search, merged and de-duplicated
+• Geoapify (places, routing matrix, routes) + TomTom (search, map), merged and de-duplicated
 • OpenStreetMap, Open-Meteo weather, OpenVan.camp fuel data, on-device prayer calculations
 • The video below is the real app running with live data from Zarqa — every pharmacy in it is real
 

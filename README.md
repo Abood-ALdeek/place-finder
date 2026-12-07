@@ -23,6 +23,9 @@
   <a href="https://github.com/Abood-ALdeek/place-finder/raw/main/release/place-finder.apk">
     <img alt="Download the Android APK" src="https://img.shields.io/badge/Download-APK-3DDC84?logo=android&logoColor=white">
   </a>
+  <a href="https://www.linkedin.com/feed/update/urn:li:activity:7535761779214213120/">
+    <img alt="Watch the video on LinkedIn" src="https://img.shields.io/badge/Watch-video-0A66C2?logo=linkedin&logoColor=white">
+  </a>
 </p>
 
 <p align="center">
